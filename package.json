@@ -23,6 +23,7 @@
     "productName": "Overgeared: Blacksmith of the Endless Raid",
     "files": [
       "main.js",
+      "preload.js",
       "overgeared_blacksmith_of_the_endless_raid.html",
       "package.json",
       "assets/fonts.css",

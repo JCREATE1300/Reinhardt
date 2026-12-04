@@ -1,0 +1,60 @@
+{
+  "name": "overgeared-blacksmith",
+  "version": "1.0.0",
+  "description": "Overgeared: Blacksmith of the Endless Raid",
+  "main": "main.js",
+  "engines": {
+    "node": ">=26.14.0 <27"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  },
+  "overrides": {
+    "minimatch": "^11.0.10",
+    "tar": "^8.1.2"
+  },
+  "build": {
+    "appId": "com.reinhardt.overgearedblacksmith",
+    "productName": "Overgeared: Blacksmith of the Endless Raid",
+    "files": [
+      "main.js",
+      "overgeared_blacksmith_of_the_endless_raid.html",
+      "package.json",
+      "assets/fonts.css",
+      "vendor/tailwindcss-3.4.17.js",
+      "vendor/licenses/tailwindcss-MIT.txt",
+      "node_modules/three/build/three.min.js",
+      "node_modules/three/LICENSE",
+      "node_modules/@fontsource/inter/LICENSE",
+      "node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2",
+      "node_modules/@fontsource/inter/files/inter-latin-500-normal.woff2",
+      "node_modules/@fontsource/inter/files/inter-latin-600-normal.woff2",
+      "node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2",
+      "node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2",
+      "node_modules/@fontsource/cinzel/LICENSE",
+      "node_modules/@fontsource/cinzel/files/cinzel-latin-600-normal.woff2",
+      "node_modules/@fontsource/cinzel/files/cinzel-latin-700-normal.woff2",
+      "node_modules/@fontsource/cinzel/files/cinzel-latin-800-normal.woff2",
+      "node_modules/@fontsource/cinzel/files/cinzel-latin-900-normal.woff2"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "mac": {
+      "target": "dmg"
+    },
+    "linux": {
+      "target": "AppImage"
+    }
+  },
+  "dependencies": {
+    "@fontsource/cinzel": "5.3.0",
+    "@fontsource/inter": "5.3.0",
+    "three": "0.128.0"
+  }
+}

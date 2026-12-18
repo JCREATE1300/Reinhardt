@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Overgeared: Blacksmith of the Endless Raid</title>
   <link rel="icon" href="./knight%20helmet.ico" type="image/x-icon" />
+  <link rel="preload" href="./assets/helmet-fire-eye-insert.mp4" as="video" type="video/mp4" />
   <script src="./vendor/tailwindcss-3.4.17.js"></script>
   <script src="./node_modules/three/build/three.min.js"></script>
   <link rel="stylesheet" href="./assets/fonts.css">
@@ -136,7 +137,6 @@
     .boot-helmet-frame::before, .boot-helmet-frame::after { content: ''; position: absolute; left: 50%; bottom: 8%; width: 42%; height: 34%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse, rgba(255,248,189,.95) 0 8%, rgba(255,177,41,.85) 24%, rgba(245,64,12,.48) 48%, transparent 72%); filter: blur(5px); opacity: .78; animation: bootFlame 1.1s ease-in-out infinite alternate; }
     .boot-helmet-frame::after { width: 22%; height: 25%; bottom: 25%; filter: blur(2px); animation-delay: -.38s; }
     .boot-helmet-video { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.14) contrast(1.08) brightness(.92); }
-    .boot-helmet { position: absolute; z-index: 1; width: 38%; height: 64%; object-fit: contain; opacity: .12; filter: drop-shadow(0 0 10px rgba(255,135,31,.85)) drop-shadow(0 0 25px rgba(245,158,11,.44)); animation: bootHelmetGlow 1.7s ease-in-out infinite alternate; }
     @keyframes bootHelmetFloat { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-7px) scale(1.018); } }
     @keyframes bootFlame { from { transform: translateX(-50%) scaleX(.82) scaleY(.9); } to { transform: translateX(-50%) scaleX(1.16) scaleY(1.12); } }
     @keyframes bootHelmetGlow { from { filter: drop-shadow(0 0 8px rgba(255,135,31,.72)) drop-shadow(0 0 18px rgba(245,158,11,.35)); } to { filter: drop-shadow(0 0 16px rgba(255,214,107,.98)) drop-shadow(0 0 34px rgba(245,75,17,.55)); } }
@@ -156,7 +156,7 @@
     .boot-progress-stages span.active::before { border-color: #fff1a8; background: #fbbf24; box-shadow: 0 0 9px rgba(251,191,36,.9); }
     @keyframes bootShimmer { to { transform: translateX(360%); } }
     .boot-status { min-height: 1.3rem; margin-top: .8rem; color: #64748b; font-size: .7rem; }
-    @media (prefers-reduced-motion: reduce) { .boot-stars, .boot-stars::before, .boot-stars::after, .boot-helmet-frame, .boot-helmet-frame::before, .boot-helmet-frame::after, .boot-helmet, .boot-progress-fill::after { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .boot-stars, .boot-stars::before, .boot-stars::after, .boot-helmet-frame, .boot-helmet-frame::before, .boot-helmet-frame::after, .boot-progress-fill::after { animation: none; } }
 
     @keyframes bannerSlide {
       0% { opacity: 0; transform: translateY(-18px) scale(0.94); }
@@ -250,10 +250,9 @@
       <div class="boot-stars" aria-hidden="true"></div>
     <div class="boot-content">
       <div class="boot-helmet-frame">
-        <video id="bootFireVideo" class="boot-helmet-video" autoplay muted playsinline loop preload="auto" poster="./assets/helmet-fire-reference.png" aria-label="Fireballs entering the knight helmet eye slits">
+        <video id="bootFireVideo" class="boot-helmet-video" autoplay muted playsinline loop preload="auto" aria-label="Fireballs entering the knight helmet eye slits">
           <source src="./assets/helmet-fire-eye-insert.mp4" type="video/mp4" />
         </video>
-        <img class="boot-helmet" src="./knight%20helmet.ico" alt="" />
       </div>
       <div class="boot-kicker">A forge-born legend awakens</div>
       <div class="boot-title">OVERGEARED</div>
@@ -273,6 +272,22 @@
       startVideo() {
         if (!this.video) return;
         this.video.play().catch(() => {});
+      },
+      ready() {
+        const video = this.video;
+        if (!video) return Promise.reject(new Error('Boot video element is missing.'));
+        if (video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+          const cleanup = () => {
+            video.removeEventListener('canplay', onReady);
+            video.removeEventListener('error', onError);
+          };
+          const onReady = () => { cleanup(); resolve(); };
+          const onError = () => { cleanup(); reject(new Error('The helmet fire video could not be loaded.')); };
+          video.addEventListener('canplay', onReady, { once: true });
+          video.addEventListener('error', onError, { once: true });
+          video.load();
+        });
       },
       setProgress(percent, label, detail) {
         const safePercent = Math.max(0, Math.min(100, Math.round(percent)));
@@ -296,6 +311,7 @@
         }, 420);
       }
     };
+    window.bootScreen.video.load();
     window.bootScreen.startVideo();
   </script>
 
@@ -11470,14 +11486,21 @@ window.onload = function () {
     window.gameSaves.closeReady(closeWithoutSaving);
   });
 
-  game.init().catch((error) => {
-    console.error('Unable to start the game:', error);
-    window.bootScreen?.setProgress(100, 'Startup interrupted', 'The forge could not finish loading. See the game status panel.');
-    ui.setSaveStatus(`Game startup failed: ${error.message}`, true);
-    ui.showMainMenu();
-    window.gameSaves?.rendererReady();
-    window.setTimeout(() => window.bootScreen?.complete(), 900);
-  });
+  (async () => {
+    try {
+      window.bootScreen?.setProgress(2, 'Loading fire ignition', 'Waiting for the helmet MP4 to become playable...');
+      await window.bootScreen?.ready();
+      window.bootScreen?.setProgress(6, 'Fire ignition ready', 'Starting the game systems...');
+      await game.init();
+    } catch (error) {
+      console.error('Unable to start the game:', error);
+      window.bootScreen?.setProgress(100, 'Startup interrupted', 'The helmet fire video could not finish loading.');
+      ui.setSaveStatus(`Game startup failed: ${error.message}`, true);
+      ui.showMainMenu();
+      window.gameSaves?.rendererReady();
+      window.setTimeout(() => window.bootScreen?.complete(), 900);
+    }
+  })();
 };
 </script>
 </body>

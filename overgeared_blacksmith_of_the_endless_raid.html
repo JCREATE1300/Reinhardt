@@ -132,21 +132,28 @@
     .boot-stars::after { background-size: 211px 183px; opacity: .1; animation-duration: 31s; }
     @keyframes bootDrift { from { transform: translate3d(0,0,0); } to { transform: translate3d(-83px,97px,0); } }
     .boot-content { position: relative; z-index: 1; width: min(34rem, 88vw); text-align: center; }
-    .boot-helmet-frame { position: relative; display: grid; place-items: center; width: min(15rem, 52vw); height: min(15rem, 52vw); margin: 0 auto 1.7rem; border: 1px solid rgba(251,191,36,.35); border-radius: 42% 42% 48% 48%; background: radial-gradient(circle, rgba(251,191,36,.16), rgba(15,23,42,.55) 52%, rgba(7,9,14,.12) 70%); box-shadow: 0 0 0 8px rgba(245,158,11,.035), 0 0 60px rgba(245,158,11,.26), inset 0 0 38px rgba(251,191,36,.08); animation: bootHelmetFloat 3.4s ease-in-out infinite; }
+    .boot-helmet-frame { position: relative; display: grid; place-items: center; width: min(31rem, 88vw); aspect-ratio: 16 / 9; margin: 0 auto 1.7rem; overflow: hidden; border: 1px solid rgba(251,191,36,.55); border-radius: 1.5rem; background: #05070b; box-shadow: 0 0 0 8px rgba(245,158,11,.035), 0 0 60px rgba(245,158,11,.26), inset 0 0 38px rgba(251,191,36,.08); animation: bootHelmetFloat 3.4s ease-in-out infinite; }
     .boot-helmet-frame::before, .boot-helmet-frame::after { content: ''; position: absolute; left: 50%; bottom: 8%; width: 42%; height: 34%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse, rgba(255,248,189,.95) 0 8%, rgba(255,177,41,.85) 24%, rgba(245,64,12,.48) 48%, transparent 72%); filter: blur(5px); opacity: .78; animation: bootFlame 1.1s ease-in-out infinite alternate; }
     .boot-helmet-frame::after { width: 22%; height: 25%; bottom: 25%; filter: blur(2px); animation-delay: -.38s; }
-    .boot-helmet { position: relative; z-index: 1; width: 64%; height: 64%; object-fit: contain; filter: drop-shadow(0 0 10px rgba(255,135,31,.85)) drop-shadow(0 0 25px rgba(245,158,11,.44)); animation: bootHelmetGlow 1.7s ease-in-out infinite alternate; }
+    .boot-helmet-video { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; filter: saturate(1.14) contrast(1.08) brightness(.92); }
+    .boot-helmet { position: absolute; z-index: 1; width: 38%; height: 64%; object-fit: contain; opacity: .12; filter: drop-shadow(0 0 10px rgba(255,135,31,.85)) drop-shadow(0 0 25px rgba(245,158,11,.44)); animation: bootHelmetGlow 1.7s ease-in-out infinite alternate; }
     @keyframes bootHelmetFloat { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-7px) scale(1.018); } }
     @keyframes bootFlame { from { transform: translateX(-50%) scaleX(.82) scaleY(.9); } to { transform: translateX(-50%) scaleX(1.16) scaleY(1.12); } }
     @keyframes bootHelmetGlow { from { filter: drop-shadow(0 0 8px rgba(255,135,31,.72)) drop-shadow(0 0 18px rgba(245,158,11,.35)); } to { filter: drop-shadow(0 0 16px rgba(255,214,107,.98)) drop-shadow(0 0 34px rgba(245,75,17,.55)); } }
     .boot-kicker { color: #fbbf24; font-size: .68rem; font-weight: 900; letter-spacing: .34em; text-transform: uppercase; }
     .boot-title { margin-top: .55rem; color: #fff7df; font-family: 'Cinzel', serif; font-size: clamp(1.35rem, 4vw, 2rem); font-weight: 900; letter-spacing: .09em; }
     .boot-subtitle { margin-top: .35rem; color: #94a3b8; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; }
-    .boot-progress-shell { margin: 2rem auto 0; width: min(28rem, 82vw); }
-    .boot-progress-meta { display: flex; justify-content: space-between; gap: 1rem; color: #cbd5e1; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-    .boot-progress-track { position: relative; height: .72rem; margin-top: .6rem; overflow: hidden; border: 1px solid rgba(251,191,36,.5); border-radius: 999px; background: rgba(15,23,42,.88); box-shadow: inset 0 2px 8px rgba(0,0,0,.55), 0 0 22px rgba(245,158,11,.14); }
-    .boot-progress-fill { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f97316, #fbbf24 54%, #fff1a8); box-shadow: 0 0 16px rgba(251,191,36,.84); transition: width 360ms cubic-bezier(.2,.8,.2,1); }
-    .boot-progress-fill::after { content: ''; display: block; width: 38%; height: 100%; margin-left: -40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent); animation: bootShimmer 1.25s linear infinite; }
+    .boot-progress-shell { margin: 2rem auto 0; width: min(32rem, 88vw); padding: 1rem 1.1rem .85rem; border: 1px solid rgba(251,191,36,.25); border-radius: 1rem; background: linear-gradient(145deg, rgba(15,23,42,.84), rgba(7,9,14,.92)); box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 12px 32px rgba(0,0,0,.32); }
+    .boot-progress-meta { display: flex; justify-content: space-between; gap: 1rem; color: #cbd5e1; font-size: .68rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .boot-progress-track { position: relative; height: 1rem; margin-top: .65rem; overflow: hidden; border: 2px solid rgba(251,191,36,.6); border-radius: .35rem; background: repeating-linear-gradient(90deg, rgba(15,23,42,.96) 0 8.6%, rgba(51,65,85,.58) 8.6% 8.9%), #0f172a; box-shadow: inset 0 3px 8px rgba(0,0,0,.7), 0 0 24px rgba(245,158,11,.16); }
+    .boot-progress-fill { position: relative; width: 0%; height: 100%; border-radius: .16rem; background: linear-gradient(90deg, #c2410c, #f97316 38%, #fbbf24 78%, #fff7bd); box-shadow: 0 0 18px rgba(251,191,36,.92); transition: width 420ms cubic-bezier(.2,.8,.2,1); }
+    .boot-progress-fill::before { content: ''; position: absolute; right: -.3rem; top: 50%; width: .58rem; height: .58rem; transform: translateY(-50%); border-radius: 50%; background: #fff7bd; box-shadow: 0 0 6px 2px #fff7bd, 0 0 16px 5px rgba(249,115,22,.9); }
+    .boot-progress-fill::after { content: ''; display: block; width: 32%; height: 100%; margin-left: -36%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.95), transparent); animation: bootShimmer 1.1s linear infinite; }
+    .boot-progress-stages { display: flex; justify-content: space-between; margin-top: .55rem; color: #64748b; font-size: .53rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+    .boot-progress-stages span { position: relative; }
+    .boot-progress-stages span::before { content: ''; display: block; width: .28rem; height: .28rem; margin: 0 auto .25rem; border: 1px solid rgba(251,191,36,.55); border-radius: 50%; background: #1e293b; }
+    .boot-progress-stages span.active { color: #fbbf24; }
+    .boot-progress-stages span.active::before { border-color: #fff1a8; background: #fbbf24; box-shadow: 0 0 9px rgba(251,191,36,.9); }
     @keyframes bootShimmer { to { transform: translateX(360%); } }
     .boot-status { min-height: 1.3rem; margin-top: .8rem; color: #64748b; font-size: .7rem; }
     @media (prefers-reduced-motion: reduce) { .boot-stars, .boot-stars::before, .boot-stars::after, .boot-helmet-frame, .boot-helmet-frame::before, .boot-helmet-frame::after, .boot-helmet, .boot-progress-fill::after { animation: none; } }
@@ -240,9 +247,12 @@
 <body class="relative overflow-hidden select-none">
 
   <div id="bootScreen" role="status" aria-live="polite">
-    <div class="boot-stars" aria-hidden="true"></div>
+      <div class="boot-stars" aria-hidden="true"></div>
     <div class="boot-content">
       <div class="boot-helmet-frame">
+        <video id="bootFireVideo" class="boot-helmet-video" autoplay muted playsinline loop preload="auto" poster="./assets/helmet-fire-reference.png" aria-label="Fireballs entering the knight helmet eye slits">
+          <source src="./assets/helmet-fire-eye-insert.mp4" type="video/mp4" />
+        </video>
         <img class="boot-helmet" src="./knight%20helmet.ico" alt="" />
       </div>
       <div class="boot-kicker">A forge-born legend awakens</div>
@@ -251,6 +261,7 @@
       <div class="boot-progress-shell">
         <div class="boot-progress-meta"><span id="bootStatusLabel">Igniting the forge</span><span id="bootPercent">0%</span></div>
         <div class="boot-progress-track"><div id="bootProgressFill" class="boot-progress-fill"></div></div>
+        <div class="boot-progress-stages" aria-hidden="true"><span>Legacy</span><span>Renderer</span><span>Hero</span><span>Controls</span><span>Ready</span></div>
         <div id="bootStatusDetail" class="boot-status">Preparing the royal forge...</div>
       </div>
     </div>
@@ -258,6 +269,11 @@
 
   <script>
     window.bootScreen = {
+      video: document.getElementById('bootFireVideo'),
+      startVideo() {
+        if (!this.video) return;
+        this.video.play().catch(() => {});
+      },
       setProgress(percent, label, detail) {
         const safePercent = Math.max(0, Math.min(100, Math.round(percent)));
         const fill = document.getElementById('bootProgressFill');
@@ -268,12 +284,19 @@
         if (number) number.textContent = `${safePercent}%`;
         if (status && label) status.textContent = label;
         if (detailNode && detail) detailNode.textContent = detail;
+        document.querySelectorAll('.boot-progress-stages span').forEach((stage, index) => {
+          stage.classList.toggle('active', safePercent >= [8, 38, 72, 86, 100][index]);
+        });
       },
       complete() {
         this.setProgress(100, 'Forge awakened', 'Entering the world...');
-        window.setTimeout(() => document.getElementById('bootScreen')?.classList.add('boot-complete'), 420);
+        window.setTimeout(() => {
+          this.video?.pause();
+          document.getElementById('bootScreen')?.classList.add('boot-complete');
+        }, 420);
       }
     };
+    window.bootScreen.startVideo();
   </script>
 
   <!-- Main 3D WebGL Canvas & Crisp Screen-Space HUD Overlay -->

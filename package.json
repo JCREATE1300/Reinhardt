@@ -25,6 +25,7 @@
       "main.js",
       "preload.js",
       "overgeared_blacksmith_of_the_endless_raid.html",
+      "knight helmet.ico",
       "package.json",
       "assets/fonts.css",
       "vendor/tailwindcss-3.4.17.js",
@@ -43,6 +44,7 @@
       "node_modules/@fontsource/cinzel/files/cinzel-latin-800-normal.woff2",
       "node_modules/@fontsource/cinzel/files/cinzel-latin-900-normal.woff2"
     ],
+    "icon": "knight helmet.ico",
     "win": {
       "target": "nsis"
     },

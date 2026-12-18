@@ -112,6 +112,7 @@ function createWindow() {
     fullscreen: true,
     frame: false,
     autoHideMenuBar: true,
+    icon: path.join(__dirname, "knight helmet.ico"),
     backgroundColor: "#090b10",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),

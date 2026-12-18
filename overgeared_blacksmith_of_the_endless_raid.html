@@ -2094,22 +2094,20 @@ const scene3d = {
     this.playerGroup = new THREE.Group();
     const metalTex = createBrushedMetalTexture();
     const clothTex = createClothTexture();
+    const toonGrad = createAnimeToonGradient();
 
     const customization = game.profile?.customization || {};
-    const skinMat = new THREE.MeshPhysicalMaterial({
+    const skinMat = new THREE.MeshToonMaterial({
       color: customization.skinTone || '#c98d63',
-      roughness: 0.72,
-      clearcoat: 0.08,
-      clearcoatRoughness: 0.68
+      gradientMap: toonGrad
     });
-    const hairMat = new THREE.MeshStandardMaterial({
+    const hairMat = new THREE.MeshToonMaterial({
       color: customization.hairColor || '#111827',
-      roughness: 0.9,
-      metalness: 0.02
+      gradientMap: toonGrad
     });
     this.playerSkinMat = skinMat;
     this.playerHairMat = hairMat;
-    const underSuitMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.78, metalness: 0.05 });
+    const underSuitMat = new THREE.MeshToonMaterial({ color: 0x1e293b, gradientMap: toonGrad });
     this.chestPlateMat = new THREE.MeshPhysicalMaterial({
       color: 0x475569,
       map: metalTex,
@@ -2236,6 +2234,7 @@ const scene3d = {
     this.chestPlate.position.set(0, 0.24, 0.02);
     this.chestPlate.scale.set(1.14, 0.76, 0.72);
     this.chestPlate.castShadow = true;
+    addAnimeOutline(this.chestPlate, 1.035);
 
     const chestCrest = new THREE.Mesh(new THREE.SphereGeometry(0.12, 18, 14), this.pauldronTrimMat);
     chestCrest.scale.set(0.88, 1.15, 0.58);
@@ -2315,10 +2314,11 @@ const scene3d = {
     // Head, Anime Hair & Warrior Headband
     this.headGroup = new THREE.Group();
     this.headGroup.position.set(0, 0.86, 0);
-    this.headGroup.scale.setScalar(0.9);
+    this.headGroup.scale.set(1.0, 1.04, 1.0);
 
     const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.26, 28, 22), skinMat);
     headMesh.castShadow = true;
+    addAnimeOutline(headMesh, 1.045);
     const nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), skinMat);
     nose.scale.set(0.7, 0.75, 0.9);
     nose.position.set(0, -0.045, 0.255);
@@ -2375,6 +2375,7 @@ const scene3d = {
     );
     helmetShell.position.set(0, 0.05, -0.015);
     helmetShell.castShadow = true;
+    addAnimeOutline(helmetShell, 1.035);
     const helmetRidge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.48, 0.08), this.pauldronTrimMat);
     helmetRidge.position.set(0, 0.23, 0.015);
     helmetRidge.rotation.x = -0.08;
@@ -4972,17 +4973,18 @@ const scene3d = {
       });
       const chimneyMat = new THREE.MeshStandardMaterial({ color: palette.timber, roughness: 0.95 });
       const stoneMat = new THREE.MeshStandardMaterial({ color: palette.ground, roughness: 0.96 });
-      const npcSkinMat = new THREE.MeshStandardMaterial({ color: village.landmarkIndex % 2 ? 0xc98d63 : 0xd8ad85, roughness: 0.82 });
+      const npcToonGrad = createAnimeToonGradient();
+      const npcSkinMat = new THREE.MeshToonMaterial({ color: village.landmarkIndex % 2 ? 0xc98d63 : 0xd8ad85, gradientMap: npcToonGrad });
       const npcCoatMats = [
-        new THREE.MeshStandardMaterial({ color: palette.trim, roughness: 0.9 }),
-        new THREE.MeshStandardMaterial({ color: palette.roof, roughness: 0.9 }),
-        new THREE.MeshStandardMaterial({ color: palette.leaf, roughness: 0.9 })
+        new THREE.MeshToonMaterial({ color: palette.trim, gradientMap: npcToonGrad }),
+        new THREE.MeshToonMaterial({ color: palette.roof, gradientMap: npcToonGrad }),
+        new THREE.MeshToonMaterial({ color: palette.leaf, gradientMap: npcToonGrad })
       ];
-      const npcApronMat = new THREE.MeshStandardMaterial({ color: palette.timber, roughness: 0.94 });
-      const npcLeatherMat = new THREE.MeshStandardMaterial({ color: 0x4b3023, roughness: 0.91 });
-      const npcHairMat = new THREE.MeshStandardMaterial({ color: 0x30231e, roughness: 0.96 });
-      const npcWhiteMat = new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.42 });
-      const npcPupilMat = new THREE.MeshStandardMaterial({ color: 0x211711, roughness: 0.34 });
+      const npcApronMat = new THREE.MeshToonMaterial({ color: palette.timber, gradientMap: npcToonGrad });
+      const npcLeatherMat = new THREE.MeshToonMaterial({ color: 0x4b3023, gradientMap: npcToonGrad });
+      const npcHairMat = new THREE.MeshToonMaterial({ color: 0x30231e, gradientMap: npcToonGrad });
+      const npcWhiteMat = new THREE.MeshToonMaterial({ color: 0xfff7ed, gradientMap: npcToonGrad });
+      const npcPupilMat = new THREE.MeshToonMaterial({ color: 0x211711, gradientMap: npcToonGrad });
       const addCollider = (localX, localZ, halfW, halfD) => {
         game.hubColliders.push({
           x: village.x + localX / WORLD_SCALE,
@@ -5481,6 +5483,7 @@ const scene3d = {
         const head = new THREE.Mesh(new THREE.SphereGeometry(0.29, 24, 18), skin);
         head.scale.set(0.84, 1.02, 0.91);
         head.castShadow = true;
+        addAnimeOutline(head, 1.045);
         const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), skin);
         nose.position.set(0, -0.055, 0.255);
         const ear = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), skin);
@@ -5490,17 +5493,25 @@ const scene3d = {
         rightEar.position.x = 0.27;
         const eyeGroup = new THREE.Group();
         for (const side of [-1, 1]) {
-          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 12, 8), eyeWhite);
-          eye.scale.set(1, 0.72, 0.5);
-          eye.position.set(side * 0.092, 0.025, 0.237);
-          const iris = new THREE.Mesh(new THREE.SphereGeometry(0.016, 10, 8), npcPupilMat);
-          iris.position.set(side * 0.092, 0.025, 0.256);
-          const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), hair);
-          pupil.position.set(side * 0.092, 0.025, 0.268);
+          const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), eyeWhite);
+          eye.scale.set(1, 0.82, 0.5);
+          eye.position.set(side * 0.098, 0.025, 0.237);
+          const iris = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10), npcPupilMat);
+          iris.position.set(side * 0.098, 0.025, 0.259);
+          const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), hair);
+          pupil.position.set(side * 0.098, 0.025, 0.276);
+          const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+          catchlight.position.set(side * 0.089, 0.039, 0.284);
           const brow = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.018, 0.03), hair);
           brow.position.set(side * 0.092, 0.098, 0.236);
-          eyeGroup.add(eye, iris, pupil, brow);
+          eyeGroup.add(eye, iris, pupil, catchlight, brow);
         }
+        const blushMat = new THREE.MeshBasicMaterial({ color: 0xf48b8b, transparent: true, opacity: 0.48 });
+        const blushLeft = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), blushMat);
+        blushLeft.scale.set(1.7, 0.42, 0.18);
+        blushLeft.position.set(-0.16, -0.045, 0.237);
+        const blushRight = blushLeft.clone();
+        blushRight.position.x = 0.16;
         const hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), hair);
         hairCap.scale.set(0.96, 0.64, 0.95);
         hairCap.position.set(0, 0.19, -0.035);
@@ -5515,7 +5526,7 @@ const scene3d = {
         hatBrim.position.y = 0.27;
         const hatCrown = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.4, 9), coat);
         hatCrown.position.y = 0.48;
-        headGroup.add(head, nose, ear, rightEar, eyeGroup, hairCap, hairFringe, beard);
+        headGroup.add(head, nose, ear, rightEar, eyeGroup, blushLeft, blushRight, hairCap, hairFringe, beard);
         if (role === 2) headGroup.add(hatBrim, hatCrown);
 
         const buildArm = (side) => {
@@ -6556,6 +6567,9 @@ const scene3d = {
         ud.head.position.y = 1.7 + Math.sin(phase * 1.8) * 0.025;
         ud.head.rotation.y = ud.headYaw;
         ud.head.rotation.x = Math.sin(phase * 1.3) * 0.035;
+        ud.head.rotation.z = Math.sin(phase * 0.9) * 0.018;
+        const fringe = ud.head.children.find((child) => child.geometry && child.geometry.type === 'ConeGeometry');
+        if (fringe) fringe.rotation.z = Math.sin(phase * 1.5) * 0.035;
       }
       const swing = Math.sin(phase * (ud.role === 0 ? 2.8 : 1.6)) * 0.16;
       if (ud.leftArm) ud.leftArm.rotation.x = swing;

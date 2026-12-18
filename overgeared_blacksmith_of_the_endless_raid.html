@@ -1763,6 +1763,10 @@ const scene3d = {
   hairGroup: null,
   helmetCrest: null,
   playerEyeMat: null,
+  helmetVisor: null,
+  helmetFireGroup: null,
+  helmetFireLight: null,
+  helmetFlameData: [],
   godHand: null,
   godHands: [],
   armorDecorGroup: null,
@@ -1835,6 +1839,7 @@ const scene3d = {
   dummyMesh: null,
   villageNpcs: [],
   villageForgeLights: [],
+  villageLanterns: [],
   villageSmoke: null,
   villageSmokeEmitters: [],
 
@@ -2301,6 +2306,67 @@ const scene3d = {
       brow.rotation.z = side * -0.08;
       eyeWhiteMeshes.push(eyeWhite, iris, pupil, highlight, brow);
     }
+    const visorMat = new THREE.MeshPhysicalMaterial({
+      color: 0x090d16,
+      metalness: 0.9,
+      roughness: 0.2,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.14
+    });
+    this.helmetVisor = new THREE.Mesh(new THREE.BoxGeometry(0.39, 0.155, 0.055), visorMat);
+    this.helmetVisor.position.set(0, 0.018, 0.274);
+    this.helmetVisor.rotation.x = -0.06;
+
+    const helmetShell = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.66),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x1b2533,
+        metalness: 0.92,
+        roughness: 0.26,
+        clearcoat: 0.8,
+        clearcoatRoughness: 0.12
+      })
+    );
+    helmetShell.position.set(0, 0.05, -0.015);
+    helmetShell.castShadow = true;
+    const helmetRidge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.48, 0.08), this.pauldronTrimMat);
+    helmetRidge.position.set(0, 0.23, 0.015);
+    helmetRidge.rotation.x = -0.08;
+
+    this.helmetFireGroup = new THREE.Group();
+    this.helmetFireGroup.position.z = 0.018;
+    this.helmetFlameData = [];
+    const makeFlame = (side, offsetY, scale, color, phase, speed) => {
+      const material = new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.052 * scale, 0.22 * scale, 8), material);
+      flame.position.set(side * 0.082, offsetY, 0.312);
+      flame.rotation.z = side * 0.12;
+      this.helmetFireGroup.add(flame);
+      this.helmetFlameData.push({ flame, side, baseY: offsetY, scale, phase, speed });
+    };
+    for (const side of [-1, 1]) {
+      makeFlame(side, 0.01, 1.0, 0xff6a1a, side * 0.7, 7.2);
+      makeFlame(side, 0.018, 0.62, 0xffd166, side * 1.6 + 0.8, 10.5);
+      makeFlame(side, -0.01, 0.38, 0xfff3b0, side * 2.1 + 1.7, 13.5);
+    }
+    const flameGlow = new THREE.Mesh(
+      new THREE.SphereGeometry(0.115, 12, 10),
+      new THREE.MeshBasicMaterial({ color: 0xff7a24, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    flameGlow.position.set(0, 0.012, 0.30);
+    this.helmetFireGroup.add(flameGlow);
+    this.helmetFireLight = new THREE.PointLight(0xff6a1a, 0.95, 3.8, 2.2);
+    this.helmetFireLight.position.set(0, 0.02, 0.42);
+    this.helmetFireLight.castShadow = false;
+    this.helmetFireGroup.add(this.helmetFireLight);
+
     const mouth = new THREE.Mesh(
       new THREE.BoxGeometry(0.065, 0.012, 0.014),
       new THREE.MeshStandardMaterial({ color: 0x8b4b42, roughness: 0.72 })
@@ -2349,7 +2415,7 @@ const scene3d = {
     hairClasp.position.set(-0.23, -0.08, 0.13);
     this.hairGroup.add(sideLockL, sideLockR, hairFringe, hairLock, hairLockLeft, hairClasp);
 
-    this.headGroup.add(headMesh, nose, earL, earR, ...eyeWhiteMeshes, mouth, headband, this.helmetCrest, this.hairGroup);
+    this.headGroup.add(headMesh, nose, earL, earR, ...eyeWhiteMeshes, mouth, headband, helmetShell, this.helmetVisor, helmetRidge, this.helmetCrest, this.hairGroup, this.helmetFireGroup);
     this.torsoGroup.add(this.headGroup);
 
     // Articulated Arms & Pauldrons
@@ -2656,6 +2722,7 @@ const scene3d = {
     this.dummyMesh = null;
     this.villageNpcs = [];
     this.villageForgeLights = [];
+    this.villageLanterns = [];
     this.villageSmoke = null;
     this.villageSmokeEmitters = [];
     this.forgeEmbers = null;
@@ -4815,6 +4882,7 @@ const scene3d = {
       });
       const trimMat = new THREE.MeshStandardMaterial({ color: palette.trim, roughness: 0.46, metalness: 0.28 });
       const windowMat = new THREE.MeshBasicMaterial({ color: palette.trim });
+      const lanternMat = new THREE.MeshBasicMaterial({ color: 0xff9d3f, transparent: true, opacity: 0.95 });
       const windowGlassMat = new THREE.MeshPhysicalMaterial({
         color: 0x82999b,
         roughness: 0.24,
@@ -5040,6 +5108,21 @@ const scene3d = {
         const chimneyCap = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.2, 1.1), trimMat);
         chimneyCap.position.set(chimney.position.x, height + 2.62, chimney.position.z);
         house.add(chimney, chimneyCap);
+
+        const lantern = new THREE.Group();
+        lantern.position.set(-width * 0.34, 2.22, depth * 0.5 + 0.32);
+        const lanternFrame = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.035, 6, 14), trimMat);
+        lanternFrame.rotation.x = Math.PI / 2;
+        const lanternGlow = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), lanternMat);
+        const lanternCap = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.12, 6), trimMat);
+        lanternCap.position.y = 0.17;
+        lantern.add(lanternFrame, lanternGlow, lanternCap);
+        const lanternLight = new THREE.PointLight(palette.trim, 0.58, 7.5, 2.0);
+        lanternLight.position.set(0, 0, 0.18);
+        lanternLight.castShadow = false;
+        lantern.add(lanternLight);
+        house.add(lantern);
+        this.villageLanterns.push({ light: lanternLight, glow: lanternGlow, phase: (localX + localZ) * 0.17 + village.landmarkIndex });
 
         if (style === 'inn') {
           const signArm = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.12, 0.12), trimMat);
@@ -6427,6 +6510,12 @@ const scene3d = {
     this.villageForgeLights.forEach((light, index) => {
       light.intensity = 1.9 + Math.sin(now * 10 + index) * 0.25 + Math.cos(now * 17 + index) * 0.12;
     });
+    this.villageLanterns.forEach((lantern) => {
+      const flicker = 1 + Math.sin(now * 7.5 + lantern.phase) * 0.12 + Math.cos(now * 13.0 + lantern.phase * 1.7) * 0.06;
+      lantern.light.intensity = 0.52 * flicker;
+      lantern.glow.scale.setScalar(0.92 + flicker * 0.12);
+      lantern.glow.material.opacity = Math.min(1, 0.72 + flicker * 0.16);
+    });
 
     // Sync Equipped Weapon Glow & Tier Scale
     const wRarity = game.equipment.weapon ? game.equipment.weapon.rarity : 'Normal';
@@ -6622,6 +6711,28 @@ const scene3d = {
       this.playerEyeMat.color.setHex(energized ? 0x22d3ee : 0x9a6a22);
       this.playerEyeMat.emissive.setHex(energized ? 0x22d3ee : 0x000000);
       this.playerEyeMat.emissiveIntensity = energized ? 1.4 : 0;
+    }
+
+    if (this.helmetFireGroup && this.helmetFlameData.length) {
+      const energized = p.rageActive || p.transcendTimer > 0;
+      const combatFlare = p.dashTimer > 0 ? 1.18 : (p.attackAnim > 0 ? 1.08 : 1);
+      const heat = (energized ? 1.22 : 0.86) * combatFlare;
+      for (const data of this.helmetFlameData) {
+        const flicker = Math.sin(now * data.speed + data.phase) * 0.5 + Math.sin(now * data.speed * 1.73 + data.phase * 2.1) * 0.3;
+        const lick = Math.max(0.56, 1 + flicker * 0.25) * heat;
+        data.flame.scale.set(0.82 + flicker * 0.12, lick, 0.82 - flicker * 0.08);
+        data.flame.position.y = data.baseY + flicker * 0.018;
+        data.flame.position.x = data.side * (0.082 + flicker * 0.006);
+        data.flame.rotation.z = data.side * (0.12 + flicker * 0.18);
+        data.flame.material.opacity = Math.max(0.44, Math.min(0.96, 0.72 + flicker * 0.18)) * heat;
+      }
+      const glowPulse = 1 + Math.sin(now * 9.5) * 0.12 + Math.sin(now * 17.0) * 0.06;
+      const glow = this.helmetFireGroup.children.find((child) => child.geometry?.type === 'SphereGeometry');
+      if (glow) glow.scale.setScalar(glowPulse * heat);
+      if (this.helmetFireLight) {
+        this.helmetFireLight.intensity = (0.72 + Math.sin(now * 11.0) * 0.16 + Math.cos(now * 19.0) * 0.08) * heat;
+        this.helmetFireLight.color.setHex(energized ? 0xffb347 : 0xff6a1a);
+      }
     }
 
     if (this.heroCape && this.capeLower) {

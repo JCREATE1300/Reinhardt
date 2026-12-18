@@ -2053,6 +2053,8 @@ const scene3d = {
   _projectVector: new THREE.Vector3(),
   _lastWeaponRarity: null,
   _lastWeaponTier: null,
+  mapReady: false,
+  mapReadyResolver: null,
 
   walkPhase: 0,
   walkBlend: 0,
@@ -2068,6 +2070,8 @@ const scene3d = {
   lastPointerY: 0,
 
   init() {
+    this.mapReady = false;
+    this.mapReadyResolver = null;
     const canvas = document.getElementById('gameCanvas');
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 3600);
@@ -2174,6 +2178,11 @@ const scene3d = {
     }, { passive: false });
 
     window.addEventListener('resize', () => this.resize());
+  },
+
+  waitForMapReady() {
+    if (this.mapReady) return Promise.resolve();
+    return new Promise((resolve) => { this.mapReadyResolver = resolve; });
   },
 
   resize() {
@@ -7509,6 +7518,12 @@ const scene3d = {
     }
 
     this.renderer.render(this.scene, this.camera);
+    if (!this.mapReady) {
+      this.mapReady = true;
+      const resolve = this.mapReadyResolver;
+      this.mapReadyResolver = null;
+      resolve?.();
+    }
   }
 };
 
@@ -9453,10 +9468,13 @@ const game = {
     this.updateHud();
     ui.showMainMenu();
     window.gameSaves?.rendererReady();
-    window.bootScreen?.setProgress(94, 'Sealing the save', 'Writing a safe local checkpoint...');
+    window.bootScreen?.setProgress(92, 'Sealing the save', 'Writing a safe local checkpoint...');
     await ui.saveGameData({ force: true });
 
+    window.bootScreen?.setProgress(95, 'Rendering the 3D world', 'Waiting for the complete map to reach the renderer...');
     requestAnimationFrame((t) => this.loop(t));
+    await scene3d.waitForMapReady();
+    window.bootScreen?.setProgress(98, 'World fully rendered', 'The complete 3D map is ready.');
     await window.bootScreen?.complete();
   },
 

@@ -1548,6 +1548,51 @@ function createClothTexture() {
   return tex;
 }
 
+function createFireTexture() {
+  const c = document.createElement('canvas');
+  c.width = 128;
+  c.height = 160;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, c.width, c.height);
+
+  const glow = ctx.createRadialGradient(64, 104, 8, 64, 88, 72);
+  glow.addColorStop(0, 'rgba(255, 244, 180, 0.98)');
+  glow.addColorStop(0.28, 'rgba(255, 188, 66, 0.9)');
+  glow.addColorStop(0.68, 'rgba(255, 90, 24, 0.44)');
+  glow.addColorStop(1, 'rgba(255, 45, 10, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, c.width, c.height);
+
+  const flame = new Path2D();
+  flame.moveTo(64, 146);
+  flame.bezierCurveTo(28, 144, 35, 113, 49, 95);
+  flame.bezierCurveTo(58, 83, 51, 67, 66, 34);
+  flame.bezierCurveTo(77, 58, 95, 66, 83, 89);
+  flame.bezierCurveTo(102, 106, 94, 139, 64, 146);
+  flame.closePath();
+  const flameFill = ctx.createLinearGradient(0, 32, 0, 148);
+  flameFill.addColorStop(0, 'rgba(255, 247, 190, 0.98)');
+  flameFill.addColorStop(0.28, 'rgba(255, 196, 67, 0.98)');
+  flameFill.addColorStop(0.72, 'rgba(255, 82, 20, 0.94)');
+  flameFill.addColorStop(1, 'rgba(181, 22, 8, 0.08)');
+  ctx.fillStyle = flameFill;
+  ctx.fill(flame);
+
+  const inner = new Path2D();
+  inner.moveTo(64, 137);
+  inner.bezierCurveTo(49, 128, 55, 110, 65, 96);
+  inner.bezierCurveTo(72, 86, 68, 76, 72, 66);
+  inner.bezierCurveTo(86, 91, 84, 119, 64, 137);
+  inner.closePath();
+  ctx.fillStyle = 'rgba(255, 255, 224, 0.94)';
+  ctx.fill(inner);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.encoding = THREE.sRGBEncoding;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 function createBrickWallTexture() {
   const c = document.createElement('canvas');
   c.width = 256;
@@ -1764,6 +1809,7 @@ const scene3d = {
   helmetCrest: null,
   playerEyeMat: null,
   helmetVisor: null,
+  helmetPlume: null,
   helmetFireGroup: null,
   helmetFireLight: null,
   helmetFlameData: [],
@@ -2332,12 +2378,43 @@ const scene3d = {
     const helmetRidge = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.48, 0.08), this.pauldronTrimMat);
     helmetRidge.position.set(0, 0.23, 0.015);
     helmetRidge.rotation.x = -0.08;
+    const helmetBrow = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.085, 0.095), this.pauldronTrimMat);
+    helmetBrow.position.set(0, 0.108, 0.258);
+    helmetBrow.rotation.x = -0.12;
+    const helmetNoseGuard = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.26, 0.075), visorMat);
+    helmetNoseGuard.position.set(0, -0.045, 0.305);
+    helmetNoseGuard.rotation.x = -0.08;
+    const cheekGuardMat = new THREE.MeshPhysicalMaterial({
+      color: 0x263447,
+      metalness: 0.88,
+      roughness: 0.28,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.2
+    });
+    const helmetCheeks = [];
+    for (const side of [-1, 1]) {
+      const cheek = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.27, 0.115), cheekGuardMat);
+      cheek.position.set(side * 0.22, -0.075, 0.205);
+      cheek.rotation.z = side * -0.12;
+      helmetCheeks.push(cheek);
+      const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), this.pauldronTrimMat);
+      rivet.position.set(side * 0.255, 0.12, 0.235);
+      helmetCheeks.push(rivet);
+    }
+    this.helmetPlume = new THREE.Mesh(
+      new THREE.ConeGeometry(0.075, 0.48, 8),
+      new THREE.MeshPhysicalMaterial({ color: 0x7f1d1d, roughness: 0.7, metalness: 0.08, clearcoat: 0.3 })
+    );
+    this.helmetPlume.position.set(0, 0.43, -0.025);
+    this.helmetPlume.rotation.z = 0.08;
 
     this.helmetFireGroup = new THREE.Group();
     this.helmetFireGroup.position.z = 0.018;
     this.helmetFlameData = [];
+    const fireTexture = createFireTexture();
     const makeFlame = (side, offsetY, scale, color, phase, speed) => {
-      const material = new THREE.MeshBasicMaterial({
+      const material = new THREE.SpriteMaterial({
+        map: fireTexture,
         color,
         transparent: true,
         opacity: 0.9,
@@ -2345,11 +2422,12 @@ const scene3d = {
         depthWrite: false,
         side: THREE.DoubleSide
       });
-      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.052 * scale, 0.22 * scale, 8), material);
+      const flame = new THREE.Sprite(material);
+      flame.scale.set(0.16 * scale, 0.28 * scale, 1);
       flame.position.set(side * 0.082, offsetY, 0.312);
       flame.rotation.z = side * 0.12;
       this.helmetFireGroup.add(flame);
-      this.helmetFlameData.push({ flame, side, baseY: offsetY, scale, phase, speed });
+      this.helmetFlameData.push({ flame, side, baseY: offsetY, scale, phase, speed, width: 0.16 * scale, height: 0.28 * scale });
     };
     for (const side of [-1, 1]) {
       makeFlame(side, 0.01, 1.0, 0xff6a1a, side * 0.7, 7.2);
@@ -2415,7 +2493,7 @@ const scene3d = {
     hairClasp.position.set(-0.23, -0.08, 0.13);
     this.hairGroup.add(sideLockL, sideLockR, hairFringe, hairLock, hairLockLeft, hairClasp);
 
-    this.headGroup.add(headMesh, nose, earL, earR, ...eyeWhiteMeshes, mouth, headband, helmetShell, this.helmetVisor, helmetRidge, this.helmetCrest, this.hairGroup, this.helmetFireGroup);
+    this.headGroup.add(headMesh, nose, earL, earR, ...eyeWhiteMeshes, mouth, headband, helmetShell, this.helmetVisor, helmetRidge, helmetBrow, helmetNoseGuard, ...helmetCheeks, this.helmetPlume, this.helmetCrest, this.hairGroup, this.helmetFireGroup);
     this.torsoGroup.add(this.headGroup);
 
     // Articulated Arms & Pauldrons
@@ -6685,6 +6763,13 @@ const scene3d = {
     if (this.headGroup && this.torsoGroup) {
       this.headGroup.rotation.y = -this.torsoGroup.rotation.y * 0.82 + Math.sin(now * 1.4) * 0.04 * (1 - this.walkBlend);
       this.headGroup.rotation.x = hurtRecoil * 0.6 - (this.torsoGroup.rotation.x * 0.35);
+      this.headGroup.position.y = 0.86 + idleBreath * 0.018 + Math.sin(this.walkPhase * 0.5) * 0.018 * this.walkBlend;
+      this.headGroup.rotation.z = strideSin * 0.025 * this.walkBlend - hurtRecoil * 0.16;
+    }
+    if (this.helmetPlume) {
+      const plumeSway = Math.sin(now * 4.2 + this.walkPhase * 0.3) * 0.07 * (0.35 + this.walkBlend);
+      this.helmetPlume.rotation.z = 0.08 + plumeSway + (p.dashTimer > 0 ? 0.12 : 0);
+      this.helmetPlume.scale.y = 1 + Math.sin(now * 5.8) * 0.035;
     }
 
     if (this.haloGroup) {
@@ -6720,7 +6805,7 @@ const scene3d = {
       for (const data of this.helmetFlameData) {
         const flicker = Math.sin(now * data.speed + data.phase) * 0.5 + Math.sin(now * data.speed * 1.73 + data.phase * 2.1) * 0.3;
         const lick = Math.max(0.56, 1 + flicker * 0.25) * heat;
-        data.flame.scale.set(0.82 + flicker * 0.12, lick, 0.82 - flicker * 0.08);
+        data.flame.scale.set(data.width * (0.82 + flicker * 0.12), data.height * lick, 1);
         data.flame.position.y = data.baseY + flicker * 0.018;
         data.flame.position.x = data.side * (0.082 + flicker * 0.006);
         data.flame.rotation.z = data.side * (0.12 + flicker * 0.18);

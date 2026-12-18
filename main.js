@@ -106,7 +106,6 @@ function createWindow() {
     __dirname,
     "overgeared_blacksmith_of_the_endless_raid.html",
   );
-  const gameUrl = require("node:url").pathToFileURL(gamePath).href;
   const window = new BrowserWindow({
     show: false,
     fullscreen: true,
@@ -126,7 +125,7 @@ function createWindow() {
   window.setMenu(null);
   window.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   window.webContents.on("will-navigate", (event, url) => {
-    if (url !== gameUrl) event.preventDefault();
+    if (!url.startsWith("file:")) event.preventDefault();
   });
   window.on("close", (event) => {
     if (window.gameSaveMayClose || !window.gameSaveRendererReady) return;
@@ -136,7 +135,7 @@ function createWindow() {
     window.webContents.send("game-saves:flush-before-close");
   });
   window.once("ready-to-show", () => window.show());
-  window.loadURL(gameUrl);
+  window.loadFile(gamePath);
 }
 
 app.whenReady().then(() => {

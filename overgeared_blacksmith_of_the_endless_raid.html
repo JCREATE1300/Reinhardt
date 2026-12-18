@@ -28,9 +28,42 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: var(--bg-dark);
+      background:
+        radial-gradient(circle at 50% -10%, rgba(245, 158, 11, 0.12), transparent 38%),
+        radial-gradient(circle at 100% 100%, rgba(14, 165, 233, 0.08), transparent 34%),
+        var(--bg-dark);
       font-family: 'Inter', sans-serif;
       color: #f8fafc;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 5;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 18%, transparent 78%, rgba(0, 0, 0, 0.22));
+      mix-blend-mode: screen;
+    }
+
+    .brand-crest {
+      width: 4.75rem;
+      height: 4.75rem;
+      object-fit: contain;
+      padding: 0.65rem;
+      border: 1px solid rgba(251, 191, 36, 0.62);
+      border-radius: 1.5rem;
+      background: linear-gradient(145deg, rgba(245, 158, 11, 0.28), rgba(15, 23, 42, 0.9));
+      box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.06), 0 12px 34px rgba(245, 158, 11, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.28));
+    }
+
+    .title-divider {
+      width: min(18rem, 70vw);
+      height: 1px;
+      margin: 0.85rem auto 0;
+      background: linear-gradient(90deg, transparent, rgba(251, 191, 36, 0.8), rgba(56, 189, 248, 0.65), transparent);
+      box-shadow: 0 0 14px rgba(245, 158, 11, 0.35);
     }
 
     .font-fantasy {
@@ -141,13 +174,15 @@
       box-shadow: 0 8px 22px rgba(245, 158, 11, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.15);
       transform: translateY(-2px) scale(1.015);
     }
+    .rpg-btn:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid rgba(56, 189, 248, 0.9);
+      outline-offset: 3px;
+    }
     .rpg-btn:active:not(:disabled) {
       transform: translateY(1px) scale(0.96);
       transition-duration: 80ms;
-    }
-    .rpg-btn:focus-visible {
-      outline: 2px solid rgba(251, 191, 36, 0.9);
-      outline-offset: 3px;
     }
     .rpg-btn:disabled {
       opacity: 0.45;
@@ -186,8 +221,10 @@
     <div class="w-full max-w-4xl rounded-3xl border border-amber-400/40 bg-slate-950/95 p-6 shadow-[0_0_70px_rgba(245,158,11,0.18)] sm:p-10">
       <div class="text-center">
         <div class="mb-3 text-xs font-black uppercase tracking-[0.35em] text-amber-400">A forge-born legend</div>
+        <img class="brand-crest mx-auto mb-4" src="./knight%20helmet.ico" alt="Knight helmet crest" />
         <h1 class="font-fantasy text-3xl font-black tracking-wide text-white sm:text-5xl">OVERGEARED</h1>
         <p class="mt-2 font-fantasy text-lg font-bold text-amber-300 sm:text-2xl">Blacksmith of the Endless Raid</p>
+        <div class="title-divider" aria-hidden="true"></div>
         <p class="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-400">Shape your identity, master the royal forge, and descend into an endless abyss.</p>
       </div>
 
@@ -1833,7 +1870,7 @@ const scene3d = {
       antialias: true,
       powerPreference: 'high-performance'
     });
-    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    this.renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
     this.renderer.outputEncoding = THREE.sRGBEncoding;
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.renderer.shadowMap.enabled = true;
@@ -8247,7 +8284,7 @@ const ui = {
     if (key === 'fpsCap') {
       game.frameAccumulator = 0;
     } else if (key === 'quality' && scene3d.renderer) {
-      const pr = value === 'low' ? 0.75 : (value === 'med' ? 1.0 : (value === 'high' ? Math.min(2, window.devicePixelRatio || 1) : Math.min(2, (window.devicePixelRatio || 1) * 1.15)));
+      const pr = value === 'low' ? 0.75 : (value === 'med' ? 1.0 : (value === 'high' ? Math.min(1.5, window.devicePixelRatio || 1) : Math.min(1.75, (window.devicePixelRatio || 1) * 1.1)));
       scene3d.renderer.setPixelRatio(pr);
       scene3d.resize();
     } else if (key === 'shadowsEnabled' && scene3d.renderer) {
@@ -8297,7 +8334,7 @@ const ui = {
     const btnSound = document.getElementById('btnSound');
     if (btnSound) btnSound.textContent = '🔊';
     if (scene3d.renderer) {
-      scene3d.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+      scene3d.renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
       scene3d.renderer.shadowMap.enabled = true;
       scene3d.resize();
     }

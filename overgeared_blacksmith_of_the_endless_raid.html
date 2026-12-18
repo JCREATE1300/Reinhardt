@@ -125,6 +125,32 @@
       animation: pulseGlow 2.2s infinite ease-in-out;
     }
 
+    #bootScreen { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; overflow: hidden; background: radial-gradient(circle at 50% 42%, rgba(245,158,11,.17), transparent 24%), radial-gradient(circle at 50% 82%, rgba(14,165,233,.1), transparent 32%), #07090e; opacity: 1; transition: opacity 500ms ease, visibility 500ms ease; }
+    #bootScreen.boot-complete { opacity: 0; visibility: hidden; pointer-events: none; }
+    .boot-stars, .boot-stars::before, .boot-stars::after { position: absolute; inset: 0; content: ''; pointer-events: none; background-image: radial-gradient(circle, rgba(255,226,154,.75) 0 1px, transparent 1.5px); background-size: 83px 97px; opacity: .23; animation: bootDrift 16s linear infinite; }
+    .boot-stars::before { background-size: 137px 151px; opacity: .16; animation-duration: 24s; animation-direction: reverse; }
+    .boot-stars::after { background-size: 211px 183px; opacity: .1; animation-duration: 31s; }
+    @keyframes bootDrift { from { transform: translate3d(0,0,0); } to { transform: translate3d(-83px,97px,0); } }
+    .boot-content { position: relative; z-index: 1; width: min(34rem, 88vw); text-align: center; }
+    .boot-helmet-frame { position: relative; display: grid; place-items: center; width: min(15rem, 52vw); height: min(15rem, 52vw); margin: 0 auto 1.7rem; border: 1px solid rgba(251,191,36,.35); border-radius: 42% 42% 48% 48%; background: radial-gradient(circle, rgba(251,191,36,.16), rgba(15,23,42,.55) 52%, rgba(7,9,14,.12) 70%); box-shadow: 0 0 0 8px rgba(245,158,11,.035), 0 0 60px rgba(245,158,11,.26), inset 0 0 38px rgba(251,191,36,.08); animation: bootHelmetFloat 3.4s ease-in-out infinite; }
+    .boot-helmet-frame::before, .boot-helmet-frame::after { content: ''; position: absolute; left: 50%; bottom: 8%; width: 42%; height: 34%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse, rgba(255,248,189,.95) 0 8%, rgba(255,177,41,.85) 24%, rgba(245,64,12,.48) 48%, transparent 72%); filter: blur(5px); opacity: .78; animation: bootFlame 1.1s ease-in-out infinite alternate; }
+    .boot-helmet-frame::after { width: 22%; height: 25%; bottom: 25%; filter: blur(2px); animation-delay: -.38s; }
+    .boot-helmet { position: relative; z-index: 1; width: 64%; height: 64%; object-fit: contain; filter: drop-shadow(0 0 10px rgba(255,135,31,.85)) drop-shadow(0 0 25px rgba(245,158,11,.44)); animation: bootHelmetGlow 1.7s ease-in-out infinite alternate; }
+    @keyframes bootHelmetFloat { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-7px) scale(1.018); } }
+    @keyframes bootFlame { from { transform: translateX(-50%) scaleX(.82) scaleY(.9); } to { transform: translateX(-50%) scaleX(1.16) scaleY(1.12); } }
+    @keyframes bootHelmetGlow { from { filter: drop-shadow(0 0 8px rgba(255,135,31,.72)) drop-shadow(0 0 18px rgba(245,158,11,.35)); } to { filter: drop-shadow(0 0 16px rgba(255,214,107,.98)) drop-shadow(0 0 34px rgba(245,75,17,.55)); } }
+    .boot-kicker { color: #fbbf24; font-size: .68rem; font-weight: 900; letter-spacing: .34em; text-transform: uppercase; }
+    .boot-title { margin-top: .55rem; color: #fff7df; font-family: 'Cinzel', serif; font-size: clamp(1.35rem, 4vw, 2rem); font-weight: 900; letter-spacing: .09em; }
+    .boot-subtitle { margin-top: .35rem; color: #94a3b8; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; }
+    .boot-progress-shell { margin: 2rem auto 0; width: min(28rem, 82vw); }
+    .boot-progress-meta { display: flex; justify-content: space-between; gap: 1rem; color: #cbd5e1; font-size: .68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .boot-progress-track { position: relative; height: .72rem; margin-top: .6rem; overflow: hidden; border: 1px solid rgba(251,191,36,.5); border-radius: 999px; background: rgba(15,23,42,.88); box-shadow: inset 0 2px 8px rgba(0,0,0,.55), 0 0 22px rgba(245,158,11,.14); }
+    .boot-progress-fill { width: 0%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #f97316, #fbbf24 54%, #fff1a8); box-shadow: 0 0 16px rgba(251,191,36,.84); transition: width 360ms cubic-bezier(.2,.8,.2,1); }
+    .boot-progress-fill::after { content: ''; display: block; width: 38%; height: 100%; margin-left: -40%; background: linear-gradient(90deg, transparent, rgba(255,255,255,.85), transparent); animation: bootShimmer 1.25s linear infinite; }
+    @keyframes bootShimmer { to { transform: translateX(360%); } }
+    .boot-status { min-height: 1.3rem; margin-top: .8rem; color: #64748b; font-size: .7rem; }
+    @media (prefers-reduced-motion: reduce) { .boot-stars, .boot-stars::before, .boot-stars::after, .boot-helmet-frame, .boot-helmet-frame::before, .boot-helmet-frame::after, .boot-helmet, .boot-progress-fill::after { animation: none; } }
+
     @keyframes bannerSlide {
       0% { opacity: 0; transform: translateY(-18px) scale(0.94); }
       8% { opacity: 1; transform: translateY(3px) scale(1.02); }
@@ -212,6 +238,43 @@
   </style>
 </head>
 <body class="relative overflow-hidden select-none">
+
+  <div id="bootScreen" role="status" aria-live="polite">
+    <div class="boot-stars" aria-hidden="true"></div>
+    <div class="boot-content">
+      <div class="boot-helmet-frame">
+        <img class="boot-helmet" src="./knight%20helmet.ico" alt="" />
+      </div>
+      <div class="boot-kicker">A forge-born legend awakens</div>
+      <div class="boot-title">OVERGEARED</div>
+      <div class="boot-subtitle">Blacksmith of the Endless Raid</div>
+      <div class="boot-progress-shell">
+        <div class="boot-progress-meta"><span id="bootStatusLabel">Igniting the forge</span><span id="bootPercent">0%</span></div>
+        <div class="boot-progress-track"><div id="bootProgressFill" class="boot-progress-fill"></div></div>
+        <div id="bootStatusDetail" class="boot-status">Preparing the royal forge...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.bootScreen = {
+      setProgress(percent, label, detail) {
+        const safePercent = Math.max(0, Math.min(100, Math.round(percent)));
+        const fill = document.getElementById('bootProgressFill');
+        const number = document.getElementById('bootPercent');
+        const status = document.getElementById('bootStatusLabel');
+        const detailNode = document.getElementById('bootStatusDetail');
+        if (fill) fill.style.width = `${safePercent}%`;
+        if (number) number.textContent = `${safePercent}%`;
+        if (status && label) status.textContent = label;
+        if (detailNode && detail) detailNode.textContent = detail;
+      },
+      complete() {
+        this.setProgress(100, 'Forge awakened', 'Entering the world...');
+        window.setTimeout(() => document.getElementById('bootScreen')?.classList.add('boot-complete'), 420);
+      }
+    };
+  </script>
 
   <!-- Main 3D WebGL Canvas & Crisp Screen-Space HUD Overlay -->
   <canvas id="gameCanvas"></canvas>
@@ -9236,7 +9299,9 @@ const game = {
   },
 
   async init() {
+    window.bootScreen?.setProgress(8, 'Opening the forge', 'Loading your saved legacy...');
     await ui.loadGameSave();
+    window.bootScreen?.setProgress(22, 'Legacy restored', 'Preparing the world systems...');
     this.hudCanvas = document.getElementById('hudOverlayCanvas');
     this.hudCtx = this.hudCanvas.getContext('2d');
     this.resizeHud();
@@ -9259,17 +9324,22 @@ const game = {
     ];
     this.recalcStats(true);
 
+    window.bootScreen?.setProgress(38, 'Kindling the renderer', 'Creating the Three.js scene...');
     scene3d.init();
+    window.bootScreen?.setProgress(72, 'Forging the hero', 'Building the helmet, armor, and world...');
     scene3d.secondPersonTargetId = 'dummy';
     this.cacheHudElements();
     this.bindInputs();
+    window.bootScreen?.setProgress(86, 'Attuning the controls', 'Binding combat and camera systems...');
     ui.syncSettingsUI();
     this.updateHud();
     ui.showMainMenu();
     window.gameSaves?.rendererReady();
+    window.bootScreen?.setProgress(94, 'Sealing the save', 'Writing a safe local checkpoint...');
     await ui.saveGameData({ force: true });
 
     requestAnimationFrame((t) => this.loop(t));
+    window.bootScreen?.complete();
   },
 
   cacheHudElements() {
@@ -11331,9 +11401,11 @@ window.onload = function () {
 
   game.init().catch((error) => {
     console.error('Unable to start the game:', error);
+    window.bootScreen?.setProgress(100, 'Startup interrupted', 'The forge could not finish loading. See the game status panel.');
     ui.setSaveStatus(`Game startup failed: ${error.message}`, true);
     ui.showMainMenu();
     window.gameSaves?.rendererReady();
+    window.setTimeout(() => window.bootScreen?.complete(), 900);
   });
 };
 </script>

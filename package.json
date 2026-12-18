@@ -26,6 +26,8 @@
       "preload.js",
       "overgeared_blacksmith_of_the_endless_raid.html",
       "knight helmet.ico",
+      "assets/installer-sidebar.png",
+      "assets/installer-header.png",
       "package.json",
       "assets/fonts.css",
       "vendor/tailwindcss-3.4.17.js",
@@ -45,8 +47,25 @@
       "node_modules/@fontsource/cinzel/files/cinzel-latin-900-normal.woff2"
     ],
     "icon": "knight helmet.ico",
+    "artifactName": "Overgeared-Blacksmith-of-the-Endless-Raid-${version}.${ext}",
+    "compression": "maximum",
     "win": {
       "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Overgeared: Blacksmith of the Endless Raid",
+      "installerIcon": "knight helmet.ico",
+      "uninstallerIcon": "knight helmet.ico",
+      "installerHeaderIcon": "knight helmet.ico",
+      "installerSidebar": "assets/installer-sidebar.png",
+      "uninstallerSidebar": "assets/installer-sidebar.png",
+      "installerHeader": "assets/installer-header.png",
+      "uninstallDisplayName": "Overgeared: Blacksmith of the Endless Raid",
+      "deleteAppDataOnUninstall": false
     },
     "mac": {
       "target": "dmg"

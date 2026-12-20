@@ -2075,6 +2075,7 @@ const scene3d = {
   projMeshes: new Map(),
   playerProjMeshes: new Map(),
   vfxList: [],
+  waystoneMeshes: [],
   _projectVector: new THREE.Vector3(),
   _lastWeaponRarity: null,
   _lastWeaponTier: null,
@@ -3074,6 +3075,7 @@ const scene3d = {
     this.forgeEmbers = null;
     this.emberOrbitData = [];
     this.skyOrbs = [];
+    this.waystoneMeshes = [];
     game.hubColliders = [];
     game.hubColliderGrid.clear();
 
@@ -5922,6 +5924,44 @@ const scene3d = {
     ridges.receiveShadow = false;
     ridges.frustumCulled = false;
     this.expandedWorldGroup.add(ridges);
+
+    if (mode === 'hub') {
+      game.mapWaystones = [];
+      const waystoneMetal = new THREE.MeshPhysicalMaterial({ color: 0x1e293b, metalness: 0.86, roughness: 0.24, clearcoat: 0.65 });
+      const waystoneTrim = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, emissive: 0x075985, emissiveIntensity: 0.85, metalness: 0.42, roughness: 0.2, clearcoat: 0.5 });
+      const waystoneGlow = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.68, blending: THREE.AdditiveBlending, depthWrite: false });
+      const waystonePoints = [
+        { x: 2700, y: 900, label: 'North Aether Waystone' },
+        { x: 5200, y: 3300, label: 'East Aether Waystone' },
+        { x: 2500, y: 5100, label: 'South Aether Waystone' }
+      ];
+      for (const point of waystonePoints) {
+        const pos = to3D(point.x, point.y);
+        const stone = new THREE.Group();
+        stone.position.set(pos.x, 0, pos.z);
+        const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.6, 0.5, 8), waystoneMetal);
+        plinth.position.y = 0.25;
+        const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.72, 3.8, 8), waystoneMetal);
+        pillar.position.y = 2.25;
+        pillar.castShadow = true;
+        const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 1), waystoneTrim);
+        crystal.position.y = 4.55;
+        crystal.rotation.set(0.2, 0.4, 0.15);
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.07, 8, 32), waystoneGlow);
+        ring.position.y = 4.55;
+        ring.rotation.x = Math.PI / 2;
+        const halo = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.035, 6, 32), waystoneGlow);
+        halo.position.y = 2.15;
+        halo.rotation.x = Math.PI / 2;
+        const light = new THREE.PointLight(0x38bdf8, 1.6, 12);
+        light.position.y = 3.1;
+        stone.add(plinth, pillar, crystal, ring, halo, light);
+        this.expandedWorldGroup.add(stone);
+        this.waystoneMeshes.push({ stone, crystal, ring, halo, light, phase: this.waystoneMeshes.length * 1.7 });
+        game.mapWaystones.push({ x: point.x, y: point.y, label: point.label, radius: 115 });
+        game.hubColliders.push({ x: point.x, y: point.y, hw: 1.9 / WORLD_SCALE, hd: 1.9 / WORLD_SCALE, kind: 'solid' });
+      }
+    }
     this.envGroup.add(this.expandedWorldGroup);
 
     const cellSize = game.hubColliderCellSize;
@@ -6841,6 +6881,16 @@ const scene3d = {
         );
         satellite.rotation.set(phase, satelliteAngle, -phase * 0.7);
       });
+    }
+    for (const waystone of this.waystoneMeshes) {
+      const phase = now * 1.8 + waystone.phase;
+      waystone.crystal.position.y = 4.55 + Math.sin(phase) * 0.16;
+      waystone.crystal.rotation.y = phase * 0.9;
+      waystone.crystal.rotation.z = 0.15 + Math.sin(phase * 0.7) * 0.08;
+      waystone.ring.rotation.z = phase * 0.8;
+      waystone.ring.rotation.y = Math.sin(phase * 0.55) * 0.18;
+      waystone.halo.rotation.z = -phase * 0.45;
+      waystone.light.intensity = 1.35 + (Math.sin(phase * 1.6) + 1) * 0.32;
     }
     this.villageNpcs.forEach((villager) => {
       const ud = villager.userData;
@@ -9459,6 +9509,7 @@ const game = {
   },
   hubObjectList: [],
   hubMinimapMarkers: [],
+  mapWaystones: [],
 
   raid: {
     floor: 1,
@@ -9523,6 +9574,10 @@ const game = {
 
     window.bootScreen?.reportPhase('systems', 0.2, 'Preparing world systems', 'Creating the Three.js scene and gameplay state...');
     scene3d.init();
+    this.hubObjectList = [...Object.values(this.hubObjects), ...this.mapWaystones];
+    this.hubMinimapMarkers.push(
+      ...this.mapWaystones.map((waystone) => ({ obj: waystone, col: '#67e8f9', r: 4 }))
+    );
     scene3d.secondPersonTargetId = 'dummy';
     this.cacheHudElements();
     this.bindInputs();
@@ -9885,6 +9940,23 @@ const game = {
   handleInteract() {
     if (this.mode === 'hub') {
       const p = this.player;
+      const waystone = this.mapWaystones
+        .map((stone) => ({ stone, distance: Math.hypot(p.x - stone.x, p.y - stone.y) }))
+        .filter(({ stone, distance }) => distance < stone.radius)
+        .sort((a, b) => a.distance - b.distance)[0]?.stone;
+      if (waystone) {
+        const stats = this.getPlayerStats();
+        p.hp = stats.maxHp;
+        p.stamina = p.maxStamina;
+        p.rage = Math.min(100, p.rage + 20);
+        for (const k of [1, 2, 3, 4, 5]) p.skillCd[k] = 0;
+        this.materials.aether = (this.materials.aether || 0) + 1;
+        sound.levelUp();
+        this.spawnParticles(p.x, p.y, '#67e8f9', 24);
+        this.addFloatingText(p.x, p.y - 44, `${waystone.label}: Vitality restored · Skills ready · +1 Aether`, '#67e8f9', 14, true);
+        this.updateHud();
+        return;
+      }
       const villageForge = this.getNearbyVillageForge();
       if (villageForge) {
         this.activeForgeName = `${villageForge.name} Village Forge`;

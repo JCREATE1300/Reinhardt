@@ -7660,7 +7660,8 @@ const MATERIALS = {
   mithril:   { name: 'Blue Mithril',     icon: '💠', color: '#38bdf8' },
   obsidian:  { name: 'Abyssal Shard',    icon: '🔮', color: '#c084fc' },
   dragon:    { name: 'Dragon Scale',     icon: '🔥', color: '#f97316' },
-  greed:     { name: 'Greed Mineral',    icon: '✨', color: '#22d3ee' }
+  greed:     { name: 'Greed Mineral',    icon: '✨', color: '#22d3ee' },
+  aether:    { name: 'Aether Core',      icon: '✦',  color: '#67e8f9' }
 };
 
 const RECIPES = [
@@ -9465,7 +9466,8 @@ const game = {
     mithril: 3,
     obsidian: 0,
     dragon: 0,
-    greed: 0
+    greed: 0,
+    aether: 0
   },
 
   equipment: {
@@ -9529,6 +9531,7 @@ const game = {
   projectiles: [],
   playerProjectiles: [],
   lootDrops: [],
+  bossTelegraphs: [],
   particles: [],
   floatingTexts: [],
   slashArcs: [],
@@ -10056,6 +10059,7 @@ const game = {
     ];
     const mod = floorNum === 1 ? FLOOR_MODIFIERS[0] : FLOOR_MODIFIERS[(floorNum * 3) % FLOOR_MODIFIERS.length];
     this.raid.modifier = mod;
+    this.bossTelegraphs = [];
     this.raid.threatMult = +(Math.pow(1.22, floorNum - 1) * (1 + (floorNum - 1) * 0.22)).toFixed(2);
 
     this.enemies = [];
@@ -10096,6 +10100,7 @@ const game = {
     this.slashArcs = [];
     this.shockwaves = [];
     this.forgeDoorOpen = false;
+    this.bossTelegraphs = [];
 
     scene3d.buildEnvironment('hub');
     scene3d.secondPersonTargetId = 'dummy';
@@ -10234,6 +10239,9 @@ const game = {
         attackWindup: 0,
         novaCooldown: Math.max(2.5, 4.1 - f * 0.14),
         specialCooldown: 3.2,
+        phaseTwo: false,
+        guardTimer: 0,
+        telegraphCooldown: 5.6,
         hitFlash: 0
       };
       this.enemies.push(bossObj);
@@ -10427,6 +10435,11 @@ const game = {
 
       if (!this.isInsideAttackArc(cx, cy, angle, arcAngle, e.x, e.y, e.radius)) continue;
 
+      if (e.isBoss && e.guardTimer > 0) {
+        this.addFloatingText(e.x, e.y - e.radius - 14, 'BARRIER', '#67e8f9', 13, true);
+        continue;
+      }
+
       const isCrit = Math.random() * 100 < stats.crit;
       const variance = 0.94 + Math.random() * 0.14;
       const dmg = Math.max(1, Math.round(stats.atk * mult * variance * (isCrit ? 1.85 : 1.0)));
@@ -10495,6 +10508,10 @@ const game = {
       spawnDrop('obsidian', 2 + Math.floor(f * 0.6) + bonus, MATERIALS.obsidian.color);
       if (f >= 2) spawnDrop('dragon', 1 + Math.floor(f * 0.45), MATERIALS.dragon.color);
       if (f >= 3) spawnDrop('greed', 1 + Math.floor(f * 0.35), MATERIALS.greed.color);
+      spawnDrop('aether', 1 + Math.floor(f * 0.2), MATERIALS.aether.color);
+      if (f >= 5 && Math.random() < 0.65) {
+        spawnDrop('aether', 1, MATERIALS.aether.color);
+      }
       spawnDrop('heal_orb', 65, '#34d399');
     } else {
       spawnDrop('iron', 1 + (e.isElite ? 2 : 0) + (Math.random() < 0.45 ? 1 : 0), MATERIALS.iron.color);
@@ -10873,6 +10890,30 @@ const game = {
         if (e.hp <= 0) continue;
         if (e.hitFlash > 0) e.hitFlash -= dt;
 
+        if (e.isBoss && !e.phaseTwo && e.hp <= e.maxHp * 0.7) {
+          e.phaseTwo = true;
+          e.guardTimer = 3.8;
+          e.speed *= 1.12;
+          e.specialCooldown = 1.2;
+          sound.skillBlast();
+          this.spawnParticles(e.x, e.y, '#67e8f9', 36);
+          scene3d.spawnShockwave3D(e.x, e.y, 275, 0x67e8f9);
+          this.addFloatingText(e.x, e.y - 82, '✦ ABYSSAL BARRIER — BREAK THE GUARD!', '#67e8f9', 17, true);
+          for (let g = 0; g < 2; g++) {
+            const ang = (g ? 1 : -1) * 0.72;
+            const gx = e.x + Math.cos(e.facing + ang) * 115;
+            const gy = e.y + Math.sin(e.facing + ang) * 115;
+            const guardHp = Math.round((105 + f * 18) * (mod.hpMult || 1));
+            this.enemies.push({
+              id: this.nextEntityId++, type: 'knight', name: 'Aetherbound Guard', isElite: true,
+              x: gx, y: gy, radius: 30, hp: guardHp, maxHp: guardHp,
+              speed: 188 * (mod.spdMult || 1), dmg: Math.round(e.dmg * 0.58), color: '#22d3ee',
+              facing: e.facing, attackCooldown: 0.7 + g * 0.35, cdScale: e.cdScale,
+              attackWindup: 0, hitFlash: 0
+            });
+          }
+        }
+
         if (e.isBoss && !e.enraged && e.hp <= e.maxHp * 0.45) {
           e.enraged = true;
           e.speed *= 1.24;
@@ -10942,8 +10983,27 @@ const game = {
         }
 
         if (e.isBoss) {
+          if (e.guardTimer > 0) e.guardTimer = Math.max(0, e.guardTimer - dt);
           e.novaCooldown -= dt;
           e.specialCooldown = (e.specialCooldown ?? 3.0) - dt;
+          e.telegraphCooldown = (e.telegraphCooldown ?? 5.6) - dt;
+
+          if (e.telegraphCooldown <= 0) {
+            e.telegraphCooldown = e.enraged ? 4.2 : 6.4;
+            const strikeCount = e.enraged ? 3 : 2;
+            for (let strike = 0; strike < strikeCount; strike++) {
+              const ang = Math.random() * Math.PI * 2;
+              const radius = strike === 0 ? 0 : 150;
+              const tx = p.x + Math.cos(ang) * radius;
+              const ty = p.y + Math.sin(ang) * radius;
+              this.bossTelegraphs.push({
+                x: tx, y: ty, radius: 112, delay: 1.05 + strike * 0.18,
+                dmg: Math.round(e.dmg * (e.enraged ? 0.92 : 0.7)), color: e.trimColor || '#67e8f9'
+              });
+              scene3d.spawnShockwave3D(tx, ty, 112, new THREE.Color(e.trimColor || '#67e8f9').getHex());
+            }
+            this.addFloatingText(p.x, p.y - 58, 'MARKED STRIKE — MOVE!', '#fbbf24', 15, true);
+          }
 
           if (e.specialCooldown <= 0) {
             const arch = e.bossArchetype || 'baal';
@@ -11068,6 +11128,17 @@ const game = {
       }
     }
 
+    for (let i = this.bossTelegraphs.length - 1; i >= 0; i--) {
+      const telegraph = this.bossTelegraphs[i];
+      telegraph.delay -= dt;
+      if (telegraph.delay > 0) continue;
+      const telegraphDist = Math.hypot(p.x - telegraph.x, p.y - telegraph.y);
+      scene3d.spawnSkyDrop3D(telegraph.x, telegraph.y);
+      scene3d.spawnShockwave3D(telegraph.x, telegraph.y, telegraph.radius, new THREE.Color(telegraph.color).getHex());
+      if (telegraphDist < telegraph.radius + 18) this.damagePlayer(telegraph.dmg);
+      this.bossTelegraphs.splice(i, 1);
+    }
+
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const pr = this.projectiles[i];
       pr.x += pr.vx * dt;
@@ -11106,6 +11177,10 @@ const game = {
           if (e.hp <= 0 || pp.hitIds.has(e.id)) continue;
           if (Math.hypot(pp.x - e.x, pp.y - e.y) < pp.radius + e.radius) {
             pp.hitIds.add(e.id);
+            if (e.isBoss && e.guardTimer > 0) {
+              this.addFloatingText(e.x, e.y - e.radius - 14, 'BARRIER', '#67e8f9', 13, true);
+              continue;
+            }
             const isCrit = Math.random() * 100 < pStats.crit;
             const dmg = Math.max(1, Math.round(pStats.atk * pp.mult * (isCrit ? 1.85 : 1)));
             e.hp -= dmg;

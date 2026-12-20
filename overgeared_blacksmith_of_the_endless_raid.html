@@ -283,6 +283,8 @@
       eyeLoop: document.getElementById('bootEyeLoop'),
       videoEnded: false,
       presentationResolver: null,
+      phaseWeights: { video: 0.12, save: 0.10, renderer: 0.12, hero: 0.12, map: 0.28, systems: 0.08, frame: 0.08, presentation: 0.10 },
+      phaseProgress: {},
       startVideo() {
         if (!this.video) return;
         this.video.play().catch(() => {});
@@ -290,7 +292,8 @@
       activateEyeLoop() {
         this.videoEnded = true;
         document.getElementById('bootScreen')?.classList.add('boot-video-ended');
-        this.setProgress(96, 'Stabilizing eye fire', 'Holding the twin flames before entering the world...');
+        this.reportPhase('video', 1, 'Fire video complete', 'The one-shot ignition is complete.');
+        this.reportPhase('presentation', 0.35, 'Stabilizing eye fire', 'Holding the twin flames before entering the world...');
         if (this.presentationResolver) {
           const resolve = this.presentationResolver;
           this.presentationResolver = null;
@@ -317,6 +320,20 @@
           video.load();
         });
       },
+      updateVideoProgress() {
+        const video = this.video;
+        if (!video || !Number.isFinite(video.duration) || video.duration <= 0) return;
+        const fraction = Math.min(1, video.currentTime / video.duration);
+        this.reportPhase('video', fraction, 'Loading fire ignition', `Playing helmet fire video... ${Math.round(fraction * 100)}%`);
+      },
+      reportPhase(phase, fraction, label, detail) {
+        if (!this.phaseWeights[phase]) return;
+        this.phaseProgress[phase] = Math.max(0, Math.min(1, fraction));
+        const weighted = Object.entries(this.phaseWeights).reduce((total, [key, weight]) => (
+          total + weight * (this.phaseProgress[key] || 0)
+        ), 0);
+        this.setProgress(Math.min(99, weighted * 100), label, detail);
+      },
       setProgress(percent, label, detail) {
         const safePercent = Math.max(0, Math.min(100, Math.round(percent)));
         const fill = document.getElementById('bootProgressFill');
@@ -333,7 +350,7 @@
       },
       complete() {
         return this.waitForPresentation().then(() => {
-          this.setProgress(100, 'Forge awakened', 'Entering the world...');
+          this.reportPhase('presentation', 1, 'Forge awakened', 'Entering the world...');
           window.setTimeout(() => {
             this.video?.pause();
             document.getElementById('bootScreen')?.classList.add('boot-complete');
@@ -342,6 +359,8 @@
       }
     };
     window.bootScreen.video.addEventListener('ended', () => window.bootScreen.activateEyeLoop(), { once: true });
+    window.bootScreen.video.addEventListener('loadedmetadata', () => window.bootScreen.updateVideoProgress());
+    window.bootScreen.video.addEventListener('timeupdate', () => window.bootScreen.updateVideoProgress());
     window.bootScreen.video.load();
     window.bootScreen.startVideo();
   </script>
@@ -2088,6 +2107,7 @@ const scene3d = {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.04;
+    window.bootScreen?.reportPhase('renderer', 0.72, 'Kindling the renderer', 'WebGL renderer and shadow pipeline are ready.');
 
     this.envGroup = new THREE.Group();
     this.entityGroup = new THREE.Group();
@@ -2120,9 +2140,13 @@ const scene3d = {
     fillLight.position.set(18, 22, 46);
     this.scene.add(fillLight);
 
+    window.bootScreen?.reportPhase('hero', 0.12, 'Forging the hero', 'Building the character materials and skeleton...');
     this.buildPlayerModel();
     this.buildFirstPersonViewModel();
+    window.bootScreen?.reportPhase('hero', 1, 'Hero model ready', 'Armor, helmet, weapon, and fire systems are ready.');
+    window.bootScreen?.reportPhase('map', 0.02, 'Building the 3D world', 'Constructing terrain, roads, villages, landmarks, and lighting...');
     this.buildEnvironment('hub');
+    window.bootScreen?.reportPhase('map', 1, '3D world constructed', 'The complete procedural map has been assembled.');
 
     const spawn3d = to3D(game.player.x, game.player.y);
     this.camTarget.set(spawn3d.x, 1.55, spawn3d.z);
@@ -7553,6 +7577,7 @@ const scene3d = {
     this.renderer.render(this.scene, this.camera);
     if (!this.mapReady) {
       this.mapReady = true;
+      window.bootScreen?.reportPhase('frame', 1, 'Uploading the 3D world', 'The complete map has rendered to the GPU.');
       const resolve = this.mapReadyResolver;
       this.mapReadyResolver = null;
       resolve?.();
@@ -9465,9 +9490,9 @@ const game = {
   },
 
   async init() {
-    window.bootScreen?.setProgress(8, 'Opening the forge', 'Loading your saved legacy...');
+    window.bootScreen?.reportPhase('save', 0.05, 'Opening the forge', 'Loading your saved legacy...');
     await ui.loadGameSave();
-    window.bootScreen?.setProgress(22, 'Legacy restored', 'Preparing the world systems...');
+    window.bootScreen?.reportPhase('save', 1, 'Legacy restored', 'The local save is ready.');
     this.hudCanvas = document.getElementById('hudOverlayCanvas');
     this.hudCtx = this.hudCanvas.getContext('2d');
     this.resizeHud();
@@ -9490,24 +9515,23 @@ const game = {
     ];
     this.recalcStats(true);
 
-    window.bootScreen?.setProgress(38, 'Kindling the renderer', 'Creating the Three.js scene...');
+    window.bootScreen?.reportPhase('systems', 0.2, 'Preparing world systems', 'Creating the Three.js scene and gameplay state...');
     scene3d.init();
-    window.bootScreen?.setProgress(72, 'Forging the hero', 'Building the helmet, armor, and world...');
     scene3d.secondPersonTargetId = 'dummy';
     this.cacheHudElements();
     this.bindInputs();
-    window.bootScreen?.setProgress(86, 'Attuning the controls', 'Binding combat and camera systems...');
+    window.bootScreen?.reportPhase('systems', 0.72, 'Attuning the controls', 'Binding combat, camera, HUD, and save systems...');
     ui.syncSettingsUI();
     this.updateHud();
     ui.showMainMenu();
     window.gameSaves?.rendererReady();
-    window.bootScreen?.setProgress(92, 'Sealing the save', 'Writing a safe local checkpoint...');
+    window.bootScreen?.reportPhase('systems', 0.88, 'Sealing the save', 'Writing a safe local checkpoint...');
     await ui.saveGameData({ force: true });
 
-    window.bootScreen?.setProgress(95, 'Rendering the 3D world', 'Waiting for the complete map to reach the renderer...');
+    window.bootScreen?.reportPhase('systems', 1, 'Gameplay systems ready', 'Waiting for the complete map to reach the renderer...');
     requestAnimationFrame((t) => this.loop(t));
     await scene3d.waitForMapReady();
-    window.bootScreen?.setProgress(98, 'World fully rendered', 'The complete 3D map is ready.');
+    window.bootScreen?.reportPhase('frame', 1, 'World fully rendered', 'The complete 3D map is ready.');
     await window.bootScreen?.complete();
   },
 
@@ -11570,9 +11594,9 @@ window.onload = function () {
 
   (async () => {
     try {
-      window.bootScreen?.setProgress(2, 'Loading fire ignition', 'Waiting for the helmet MP4 to become playable...');
+      window.bootScreen?.reportPhase('video', 0.02, 'Loading fire ignition', 'Waiting for the helmet MP4 to become playable...');
       await window.bootScreen?.ready();
-      window.bootScreen?.setProgress(6, 'Fire ignition ready', 'Starting the game systems...');
+      window.bootScreen?.reportPhase('video', 0.18, 'Fire ignition ready', 'The helmet MP4 is playable; starting the game systems...');
       await game.init();
     } catch (error) {
       console.error('Unable to start the game:', error);

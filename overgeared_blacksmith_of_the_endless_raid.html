@@ -1931,7 +1931,7 @@ function addAnimeOutline(mesh, scaleFactor = 1.055, color = 0x090d16) {
     side: THREE.BackSide
   });
   const outline = new THREE.Mesh(mesh.geometry, outlineMat);
-  outline.scale.set(scaleFactor, scaleFactor, scaleFactor);
+  outline.scale.set(Math.min(scaleFactor, 1.032), Math.min(scaleFactor, 1.032), Math.min(scaleFactor, 1.032));
   mesh.add(outline);
   return outline;
 }
@@ -2087,7 +2087,7 @@ const scene3d = {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
+    this.renderer.toneMappingExposure = 1.04;
 
     this.envGroup = new THREE.Group();
     this.entityGroup = new THREE.Group();
@@ -2095,10 +2095,10 @@ const scene3d = {
     this.scene.add(this.envGroup, this.entityGroup, this.vfxGroup, this.camera);
 
     // Three-Point & Hemisphere Lighting
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.85);
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x10131d, 0.72);
     this.scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.35);
+    const dirLight = new THREE.DirectionalLight(0xfff4df, 1.55);
     dirLight.position.set(42, 68, 36);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 2048;
@@ -2113,9 +2113,12 @@ const scene3d = {
     dirLight.shadow.bias = -0.0006;
     this.scene.add(dirLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+    const rimLight = new THREE.DirectionalLight(0x6da9ff, 0.3);
     rimLight.position.set(-45, 28, -42);
     this.scene.add(rimLight);
+    const fillLight = new THREE.DirectionalLight(0x9b7dff, 0.16);
+    fillLight.position.set(18, 22, 46);
+    this.scene.add(fillLight);
 
     this.buildPlayerModel();
     this.buildFirstPersonViewModel();
@@ -2259,20 +2262,25 @@ const scene3d = {
     this.playerGroup = new THREE.Group();
     const metalTex = createBrushedMetalTexture();
     const clothTex = createClothTexture();
-    const toonGrad = createAnimeToonGradient();
 
     const customization = game.profile?.customization || {};
-    const skinMat = new THREE.MeshToonMaterial({
+    const skinMat = new THREE.MeshPhysicalMaterial({
       color: customization.skinTone || '#c98d63',
-      gradientMap: toonGrad
+      roughness: 0.62,
+      metalness: 0.02,
+      clearcoat: 0.14,
+      clearcoatRoughness: 0.42
     });
-    const hairMat = new THREE.MeshToonMaterial({
+    const hairMat = new THREE.MeshPhysicalMaterial({
       color: customization.hairColor || '#111827',
-      gradientMap: toonGrad
+      roughness: 0.42,
+      metalness: 0.02,
+      clearcoat: 0.58,
+      clearcoatRoughness: 0.18
     });
     this.playerSkinMat = skinMat;
     this.playerHairMat = hairMat;
-    const underSuitMat = new THREE.MeshToonMaterial({ color: 0x1e293b, gradientMap: toonGrad });
+    const underSuitMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.74, metalness: 0.08 });
     this.chestPlateMat = new THREE.MeshPhysicalMaterial({
       color: 0x475569,
       map: metalTex,
@@ -5202,18 +5210,23 @@ const scene3d = {
       });
       const chimneyMat = new THREE.MeshStandardMaterial({ color: palette.timber, roughness: 0.95 });
       const stoneMat = new THREE.MeshStandardMaterial({ color: palette.ground, roughness: 0.96 });
-      const npcToonGrad = createAnimeToonGradient();
-      const npcSkinMat = new THREE.MeshToonMaterial({ color: village.landmarkIndex % 2 ? 0xc98d63 : 0xd8ad85, gradientMap: npcToonGrad });
+      const npcSkinMat = new THREE.MeshPhysicalMaterial({
+        color: village.landmarkIndex % 2 ? 0xc98d63 : 0xd8ad85,
+        roughness: 0.64,
+        metalness: 0.02,
+        clearcoat: 0.12,
+        clearcoatRoughness: 0.4
+      });
       const npcCoatMats = [
-        new THREE.MeshToonMaterial({ color: palette.trim, gradientMap: npcToonGrad }),
-        new THREE.MeshToonMaterial({ color: palette.roof, gradientMap: npcToonGrad }),
-        new THREE.MeshToonMaterial({ color: palette.leaf, gradientMap: npcToonGrad })
+        new THREE.MeshPhysicalMaterial({ color: palette.trim, roughness: 0.76, metalness: 0.04, clearcoat: 0.12 }),
+        new THREE.MeshPhysicalMaterial({ color: palette.roof, roughness: 0.8, metalness: 0.03, clearcoat: 0.08 }),
+        new THREE.MeshPhysicalMaterial({ color: palette.leaf, roughness: 0.72, metalness: 0.02, clearcoat: 0.08 })
       ];
-      const npcApronMat = new THREE.MeshToonMaterial({ color: palette.timber, gradientMap: npcToonGrad });
-      const npcLeatherMat = new THREE.MeshToonMaterial({ color: 0x4b3023, gradientMap: npcToonGrad });
-      const npcHairMat = new THREE.MeshToonMaterial({ color: 0x30231e, gradientMap: npcToonGrad });
-      const npcWhiteMat = new THREE.MeshToonMaterial({ color: 0xfff7ed, gradientMap: npcToonGrad });
-      const npcPupilMat = new THREE.MeshToonMaterial({ color: 0x211711, gradientMap: npcToonGrad });
+      const npcApronMat = new THREE.MeshStandardMaterial({ color: palette.timber, roughness: 0.84, metalness: 0.02 });
+      const npcLeatherMat = new THREE.MeshStandardMaterial({ color: 0x4b3023, roughness: 0.78, metalness: 0.03 });
+      const npcHairMat = new THREE.MeshPhysicalMaterial({ color: 0x30231e, roughness: 0.4, metalness: 0.02, clearcoat: 0.48 });
+      const npcWhiteMat = new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.34, metalness: 0.01 });
+      const npcPupilMat = new THREE.MeshPhysicalMaterial({ color: 0x211711, roughness: 0.24, metalness: 0.02, clearcoat: 0.3 });
       const addCollider = (localX, localZ, halfW, halfD) => {
         game.hubColliders.push({
           x: village.x + localX / WORLD_SCALE,
@@ -5903,7 +5916,6 @@ const scene3d = {
 
   createEnemyMesh(enemy) {
     const grp = new THREE.Group();
-    const toonGrad = createAnimeToonGradient();
     const metalTex = createBrushedMetalTexture();
     const mainHex = new THREE.Color(enemy.color || '#ef4444').getHex();
 
@@ -5918,7 +5930,13 @@ const scene3d = {
         opacity: 0.78,
         clearcoat: 0.75
       })
-      : new THREE.MeshToonMaterial({ color: mainHex, gradientMap: toonGrad });
+      : new THREE.MeshPhysicalMaterial({
+        color: mainHex,
+        roughness: enemy.type === 'beast' ? 0.66 : 0.5,
+        metalness: enemy.type === 'golem' ? 0.34 : 0.06,
+        clearcoat: enemy.type === 'beast' ? 0.18 : 0.36,
+        clearcoatRoughness: 0.28
+      });
     const armorMat = new THREE.MeshPhysicalMaterial({
       color: enemy.isBoss ? 0x1e1b2e : 0x1e293b,
       map: metalTex,
@@ -5934,8 +5952,14 @@ const scene3d = {
       roughness: 0.22,
       clearcoat: 0.58
     });
-    const eyeMat = new THREE.MeshBasicMaterial({
-      color: enemy.isBoss ? 0xfef08a : (enemy.type === 'warlock' || enemy.type === 'wraith' ? 0xe879f9 : 0xfbbf24)
+    const eyeColor = enemy.isBoss ? 0xfef08a : (enemy.type === 'warlock' || enemy.type === 'wraith' ? 0xe879f9 : 0xfbbf24);
+    const eyeMat = new THREE.MeshPhysicalMaterial({
+      color: eyeColor,
+      emissive: eyeColor,
+      emissiveIntensity: enemy.isBoss ? 2.1 : 1.35,
+      roughness: 0.2,
+      metalness: 0.05,
+      clearcoat: 0.5
     });
 
     const buildEnemyLeg = (xOff) => {
@@ -6042,7 +6066,13 @@ const scene3d = {
         }
       }
     } else if (enemy.type === 'beast') {
-      const maneMat = new THREE.MeshToonMaterial({ color: enemy.color || '#ef4444', gradientMap: toonGrad });
+      const maneMat = new THREE.MeshPhysicalMaterial({
+        color: enemy.color || '#ef4444',
+        roughness: 0.58,
+        metalness: 0.04,
+        clearcoat: 0.22,
+        clearcoatRoughness: 0.3
+      });
       for (let tuft = 0; tuft < 7; tuft++) {
         const side = tuft % 2 === 0 ? -1 : 1;
         const mane = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.56, 6), maneMat);
@@ -6302,9 +6332,12 @@ const scene3d = {
 
         bossWings = new THREE.Group();
         bossWings.position.set(0, 0.28, -0.34);
-        const wingMat = new THREE.MeshToonMaterial({
+        const wingMat = new THREE.MeshPhysicalMaterial({
           color: mainHex,
-          gradientMap: toonGrad,
+          roughness: 0.46,
+          metalness: 0.08,
+          clearcoat: 0.42,
+          clearcoatRoughness: 0.24,
           side: THREE.DoubleSide
         });
         const wingSpan = (arch === 'dragon' || arch === 'baal') ? 1.95 : 1.55;

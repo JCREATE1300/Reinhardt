@@ -538,6 +538,15 @@
         <div id="raidProgressWrap" class="hidden mt-1">
           <div class="text-[11px] text-rose-300 font-semibold" id="raidWaveInfo">Wave 1/3 • Enemies: 4</div>
         </div>
+        <div id="momentumHud" class="hidden mt-2 min-w-44 rounded-lg border border-cyan-400/40 bg-slate-950/80 px-2 py-1 text-left shadow-[0_0_18px_rgba(34,211,238,0.16)]">
+          <div class="flex items-center justify-between gap-3 text-[9px] font-black uppercase tracking-[0.16em]">
+            <span class="text-cyan-300">Combat Momentum</span>
+            <span id="momentumText" class="text-amber-300">0x</span>
+          </div>
+          <div class="mt-1 h-1 overflow-hidden rounded-full bg-slate-800">
+            <div id="momentumBar" class="h-full rounded-full bg-gradient-to-r from-cyan-400 via-sky-400 to-amber-300 transition-all duration-150" style="width: 0%;"></div>
+          </div>
+        </div>
       </div>
 
       <!-- Boss HP Bar (Visible during Raid Boss fights) -->
@@ -9532,6 +9541,7 @@ const game = {
   playerProjectiles: [],
   lootDrops: [],
   bossTelegraphs: [],
+  combatMomentum: { streak: 0, timer: 0 },
   particles: [],
   floatingTexts: [],
   slashArcs: [],
@@ -9603,7 +9613,7 @@ const game = {
     const ids = [
       'hudPlayerLvl', 'hudCharacterName', 'hudSmithLvl', 'hudSmithXp', 'hudAtk', 'hudDef', 'hudFps', 'hudTranscendBadge',
       'hudHpText', 'hudHpBar', 'hudStamText', 'hudStamBar', 'hudRageLabel', 'hudRageText', 'hudRageBar',
-      'zoneSubtitle', 'zoneTitle', 'hudObjective', 'raidProgressWrap', 'raidWaveInfo', 'btnRetreat', 'bossHud', 'bossTitleSub', 'bossName', 'bossHpText', 'bossHpBar',
+      'zoneSubtitle', 'zoneTitle', 'hudObjective', 'raidProgressWrap', 'raidWaveInfo', 'momentumHud', 'momentumText', 'momentumBar', 'btnRetreat', 'bossHud', 'bossTitleSub', 'bossName', 'bossHpText', 'bossHpBar',
       'cdSkill1', 'cdSkill2', 'cdSkill3', 'cdSkill4', 'cdSkill5'
     ];
     for (const id of ids) {
@@ -10042,6 +10052,7 @@ const game = {
 
   enterRaid(floorNum) {
     this.mode = 'raid';
+    this.combatMomentum = { streak: 0, timer: 0 };
     this.player.pendingMeleeHit = null;
     this.player.attackBufferTimer = 0;
     scene3d.pendingSlashVfx = null;
@@ -10090,6 +10101,7 @@ const game = {
 
   returnToHub() {
     this.mode = 'hub';
+    this.combatMomentum = { streak: 0, timer: 0 };
     this.player.pendingMeleeHit = null;
     this.player.attackBufferTimer = 0;
     scene3d.pendingSlashVfx = null;
@@ -10442,7 +10454,8 @@ const game = {
 
       const isCrit = Math.random() * 100 < stats.crit;
       const variance = 0.94 + Math.random() * 0.14;
-      const dmg = Math.max(1, Math.round(stats.atk * mult * variance * (isCrit ? 1.85 : 1.0)));
+      const canExecute = p.activeSkillAnim === 0 && p.comboStep === 3 && e.hp > 0 && e.hp <= e.maxHp * 0.2;
+      const dmg = Math.max(1, Math.round(stats.atk * mult * variance * (isCrit ? 1.85 : 1.0) * (canExecute ? 2.35 : 1.0)));
       e.hp -= dmg;
       e.hitFlash = 0.14;
       hitCount++;
@@ -10458,10 +10471,15 @@ const game = {
       this.addFloatingText(
         e.x,
         e.y - e.radius - 14,
-        isCrit ? `CRIT ${dmg}!` : `${dmg}`,
-        isCrit ? '#fbbf24' : '#f8fafc',
-        isCrit ? 18 : 15
+        canExecute ? `EXECUTION ${dmg}!` : (isCrit ? `CRIT ${dmg}!` : `${dmg}`),
+        canExecute ? '#f43f5e' : (isCrit ? '#fbbf24' : '#f8fafc'),
+        canExecute ? 19 : (isCrit ? 18 : 15)
       );
+      if (canExecute) {
+        sound.legendaryFanfare();
+        this.spawnParticles(e.x, e.y, '#f43f5e', 22);
+        scene3d.spawnShockwave3D(e.x, e.y, 150, 0xf43f5e);
+      }
 
       if (e.hp <= 0) {
         this.onEnemyKilled(e);
@@ -10484,8 +10502,15 @@ const game = {
   onEnemyKilled(e) {
     const f = this.raid.floor;
     const mod = this.raid.modifier || { lootBonus: 0 };
-    const xpGain = e.isBoss ? 120 + f * 35 : (e.isElite ? 45 + f * 10 : 20 + f * 4);
+    this.combatMomentum.streak += 1;
+    this.combatMomentum.timer = 5.0;
+    const momentumBonus = Math.min(0.6, this.combatMomentum.streak * 0.06);
+    const xpGain = Math.round((e.isBoss ? 120 + f * 35 : (e.isElite ? 45 + f * 10 : 20 + f * 4)) * (1 + momentumBonus));
     this.gainPlayerXp(xpGain);
+    if (this.combatMomentum.streak >= 3 && (this.combatMomentum.streak === 3 || this.combatMomentum.streak % 5 === 0)) {
+      sound.pickup();
+      this.addFloatingText(e.x, e.y - e.radius - 34, `MOMENTUM ${this.combatMomentum.streak}x · +${Math.round(momentumBonus * 100)}% XP`, '#67e8f9', 14, true);
+    }
 
     const spawnDrop = (type, amount, color) => {
       const ang = Math.random() * Math.PI * 2;
@@ -10502,6 +10527,9 @@ const game = {
     };
 
     const bonus = mod.lootBonus || 0;
+    if (!e.isBoss && this.combatMomentum.streak % 5 === 0) {
+      spawnDrop('mithril', 1 + Math.floor(this.combatMomentum.streak / 10), MATERIALS.mithril.color);
+    }
     if (e.isBoss) {
       spawnDrop('iron', 6 + f + bonus, MATERIALS.iron.color);
       spawnDrop('mithril', 4 + Math.floor(f * 0.8) + bonus, MATERIALS.mithril.color);
@@ -10770,6 +10798,13 @@ const game = {
     if (this.shakeTimer > 0) this.shakeTimer -= dt;
 
     const p = this.player;
+    if (this.mode === 'raid' && this.combatMomentum.timer > 0) {
+      this.combatMomentum.timer = Math.max(0, this.combatMomentum.timer - dt);
+      if (this.combatMomentum.timer <= 0 && this.combatMomentum.streak > 0) {
+        this.addFloatingText(p.x, p.y - 48, 'MOMENTUM LOST', '#94a3b8', 13, true);
+        this.combatMomentum.streak = 0;
+      }
+    }
     const moveStartX = p.x;
     const moveStartY = p.y;
     p.stamina = Math.min(p.maxStamina, p.stamina + 24 * dt);
@@ -11443,6 +11478,15 @@ const game = {
     els.hudRageLabel.textContent = p.rageActive ? 'OVERDRIVE' : 'RAGE';
     els.hudRageText.textContent = `${Math.floor(p.rage)}%`;
     els.hudRageBar.style.width = `${Math.max(0, Math.min(100, p.rage))}%`;
+
+    if (els.momentumHud) {
+      const momentumActive = this.mode === 'raid' && this.combatMomentum.streak > 0;
+      els.momentumHud.classList.toggle('hidden', !momentumActive);
+      if (momentumActive) {
+        els.momentumText.textContent = `${this.combatMomentum.streak}x · +${Math.round(Math.min(60, this.combatMomentum.streak * 6))}% XP`;
+        els.momentumBar.style.width = `${Math.max(0, Math.min(100, (this.combatMomentum.timer / 5) * 100))}%`;
+      }
+    }
 
     const boss = this.mode === 'raid' ? this.enemies.find(e => e.isBoss && e.hp > 0) : null;
     let objective;

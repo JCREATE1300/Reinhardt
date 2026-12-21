@@ -561,6 +561,7 @@
         <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden border border-rose-900/80">
           <div id="bossHpBar" class="h-full bg-gradient-to-r from-purple-600 via-rose-600 to-amber-400 rounded-full transition-all duration-100" style="width: 100%;"></div>
         </div>
+        <div id="bossPhaseHint" class="mt-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">Watch for the guardian’s attack cue.</div>
       </div>
     </div>
 
@@ -6742,17 +6743,29 @@ const scene3d = {
         const grp = new THREE.Group();
         const col = new THREE.Color(drop.color).getHex();
         const isOrb = drop.type === 'heal_orb';
+        const isRelic = drop.type === 'epic_relic';
         const gem = new THREE.Mesh(
-          isOrb ? new THREE.SphereGeometry(0.42, 12, 12) : new THREE.OctahedronGeometry(0.42, 0),
-          new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.72, roughness: 0.2 })
+          isOrb ? new THREE.SphereGeometry(0.42, 12, 12) : (isRelic ? new THREE.IcosahedronGeometry(0.62, 1) : new THREE.OctahedronGeometry(0.42, 0)),
+          new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: isRelic ? 1.7 : 0.72, roughness: isRelic ? 0.12 : 0.2, metalness: isRelic ? 0.28 : 0.05 })
         );
         const beam = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.08, 0.26, 2.2, 10, 1, true),
-          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.28, side: THREE.DoubleSide })
+          new THREE.CylinderGeometry(isRelic ? 0.12 : 0.08, isRelic ? 0.38 : 0.26, isRelic ? 3.1 : 2.2, 10, 1, true),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: isRelic ? 0.38 : 0.28, side: THREE.DoubleSide })
         );
-        beam.position.y = 1.1;
+        beam.position.y = isRelic ? 1.55 : 1.1;
         grp.add(gem, beam);
+        if (isRelic) {
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(0.92, 0.045, 8, 32),
+            new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.74, blending: THREE.AdditiveBlending, depthWrite: false })
+          );
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = 0.82;
+          grp.add(ring);
+          grp.userData.relicRing = ring;
+        }
         grp.userData.spawnTime = now;
+        grp.userData.isRelic = isRelic;
         this.entityGroup.add(grp);
         mesh = grp;
         this.lootMeshes.set(drop.id, mesh);
@@ -6762,6 +6775,12 @@ const scene3d = {
       const dropArc = Math.sin((age / 0.45) * Math.PI) * 1.15;
       mesh.position.set(pos.x, 0.55 + dropArc + Math.sin(now * 4 + drop.id) * 0.16, pos.z);
       mesh.children[0].rotation.y = now * 2.8;
+      if (mesh.userData.isRelic) {
+        const pulse = 1 + Math.sin(now * 5.2 + drop.id) * 0.1;
+        mesh.children[0].scale.setScalar(pulse);
+        mesh.userData.relicRing.rotation.z = now * 1.7;
+        mesh.userData.relicRing.rotation.x = Math.PI / 2 + Math.sin(now * 1.8) * 0.16;
+      }
     }
 
     for (const [id, mesh] of this.lootMeshes.entries()) {
@@ -9624,7 +9643,7 @@ const game = {
     const ids = [
       'hudPlayerLvl', 'hudCharacterName', 'hudSmithLvl', 'hudSmithXp', 'hudAtk', 'hudDef', 'hudFps', 'hudTranscendBadge',
       'hudHpText', 'hudHpBar', 'hudStamText', 'hudStamBar', 'hudRageLabel', 'hudRageText', 'hudRageBar',
-      'zoneSubtitle', 'zoneTitle', 'hudObjective', 'raidProgressWrap', 'raidWaveInfo', 'momentumHud', 'momentumText', 'momentumBar', 'btnRetreat', 'bossHud', 'bossTitleSub', 'bossName', 'bossHpText', 'bossHpBar',
+      'zoneSubtitle', 'zoneTitle', 'hudObjective', 'raidProgressWrap', 'raidWaveInfo', 'momentumHud', 'momentumText', 'momentumBar', 'btnRetreat', 'bossHud', 'bossTitleSub', 'bossName', 'bossHpText', 'bossHpBar', 'bossPhaseHint',
       'cdSkill1', 'cdSkill2', 'cdSkill3', 'cdSkill4', 'cdSkill5'
     ];
     for (const id of ids) {
@@ -11616,6 +11635,12 @@ const game = {
         els.bossName.textContent = boss.name;
         els.bossHpText.textContent = `${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp}`;
         els.bossHpBar.style.width = `${Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100))}%`;
+        if (els.bossPhaseHint) {
+          els.bossPhaseHint.textContent = boss.guardTimer > 0
+            ? 'Barrier active: evade the signature attack, then punish the opening.'
+            : (boss.phaseTwo ? 'Phase II: watch the arena and preserve SPACE for marked strikes.' : 'Watch for the guardian’s attack cue.');
+          els.bossPhaseHint.className = `mt-1 text-[9px] font-bold uppercase tracking-[0.12em] ${boss.guardTimer > 0 ? 'text-cyan-300' : (boss.phaseTwo ? 'text-amber-300' : 'text-slate-400')}`;
+        }
       } else {
         els.bossHud.classList.add('hidden');
       }

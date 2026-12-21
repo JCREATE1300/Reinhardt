@@ -7831,6 +7831,17 @@ const BOSS_ROSTER = [
   }
 ];
 
+const BOSS_RELICS = {
+  hell_gao: { slot: 'weapon', name: 'Hellfire Overlord Edge', atk: 78, crit: 14, def: 0, hp: 0, color: '#f97316' },
+  elfin_stone: { slot: 'armor', name: 'Blood Earl Mantle', atk: 0, crit: 0, def: 34, hp: 260, color: '#fb7185' },
+  braham_golem: { slot: 'armor', name: 'Arcane Golem Aegis', atk: 0, crit: 0, def: 42, hp: 210, color: '#818cf8' },
+  sword_saint: { slot: 'weapon', name: 'Sky-Above-Sky Phantomblade', atk: 92, crit: 20, def: 0, hp: 0, color: '#38bdf8' },
+  berith: { slot: 'weapon', name: 'Venom Sovereign Fang', atk: 84, crit: 16, def: 0, hp: 0, color: '#34d399' },
+  dragon: { slot: 'armor', name: 'Draconic Emberguard', atk: 0, crit: 0, def: 48, hp: 280, color: '#fbbf24' },
+  martial_god: { slot: 'weapon', name: 'Martial Godbreaker', atk: 101, crit: 12, def: 0, hp: 0, color: '#fde047' },
+  baal: { slot: 'armor', name: 'Abyssal Contractor Plate', atk: 0, crit: 0, def: 55, hp: 320, color: '#f43f5e' }
+};
+
 /**
  * ============================================================================
  * 5. UI, ANVIL MINI-GAME & DEDICATED SETTINGS CONTROLLER
@@ -10512,7 +10523,7 @@ const game = {
       this.addFloatingText(e.x, e.y - e.radius - 34, `MOMENTUM ${this.combatMomentum.streak}x · +${Math.round(momentumBonus * 100)}% XP`, '#67e8f9', 14, true);
     }
 
-    const spawnDrop = (type, amount, color) => {
+    const spawnDrop = (type, amount, color, item = null) => {
       const ang = Math.random() * Math.PI * 2;
       const spd = 25 + Math.random() * 45;
       this.lootDrops.push({
@@ -10522,6 +10533,7 @@ const game = {
         type,
         amount,
         color,
+        item,
         magnetAll: false
       });
     };
@@ -10539,6 +10551,24 @@ const game = {
       spawnDrop('aether', 1 + Math.floor(f * 0.2), MATERIALS.aether.color);
       if (f >= 5 && Math.random() < 0.65) {
         spawnDrop('aether', 1, MATERIALS.aether.color);
+      }
+      const relicSpec = BOSS_RELICS[e.bossArchetype || 'baal'];
+      if (relicSpec) {
+        const relicScale = 1 + Math.min(1.2, (f - 1) * 0.08);
+        const relic = {
+          uid: Date.now() + Math.random(),
+          recipeId: `boss_relic_${e.bossArchetype}`,
+          slot: relicSpec.slot,
+          name: relicSpec.name,
+          rarity: 'Epic',
+          tier: 4,
+          craftQuality: 100,
+          atk: Math.round(relicSpec.atk * relicScale),
+          crit: Math.round(relicSpec.crit * relicScale),
+          def: Math.round(relicSpec.def * relicScale),
+          hp: Math.round(relicSpec.hp * relicScale)
+        };
+        spawnDrop('epic_relic', 1, relicSpec.color, relic);
       }
       spawnDrop('heal_orb', 65, '#34d399');
     } else {
@@ -10947,6 +10977,48 @@ const game = {
               attackWindup: 0, hitFlash: 0
             });
           }
+          const arch = e.bossArchetype || 'baal';
+          const phaseProjectile = (angle, speed, dmg, color, radius = 15) => {
+            this.projectiles.push({
+              id: this.nextEntityId++, x: e.x, y: e.y,
+              vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+              radius, dmg: Math.round(dmg), color, life: 2.8
+            });
+          };
+          if (arch === 'hell_gao') {
+            for (let k = 0; k < 10; k++) phaseProjectile((Math.PI * 2 * k) / 10, 330, e.dmg * 0.72, '#f97316', 17);
+            this.addFloatingText(e.x, e.y - 62, 'HELLFIRE RING', '#f97316', 15, true);
+          } else if (arch === 'elfin_stone') {
+            e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.12);
+            e.guardTimer += 1.6;
+            this.spawnParticles(e.x, e.y, '#fb7185', 30);
+            this.addFloatingText(e.x, e.y - 62, 'BLOOD TITHE — THE EARL REGENERATES', '#fb7185', 14, true);
+          } else if (arch === 'braham_golem') {
+            e.guardTimer += 1.4;
+            for (let k = 0; k < 6; k++) phaseProjectile((Math.PI * 2 * k) / 6 + 0.26, 270, e.dmg * 0.8, '#818cf8', 18);
+            this.addFloatingText(e.x, e.y - 62, 'ARCANE CONSTELLATION', '#818cf8', 15, true);
+          } else if (arch === 'sword_saint') {
+            for (let k = -3; k <= 3; k++) phaseProjectile(e.facing + k * 0.12, 520, e.dmg * 0.78, '#38bdf8', 13);
+            e.speed *= 1.2;
+            this.addFloatingText(e.x, e.y - 62, 'PHANTOM SEVENFOLD', '#38bdf8', 15, true);
+          } else if (arch === 'berith') {
+            for (let cloud = 0; cloud < 3; cloud++) {
+              const angle = Math.random() * Math.PI * 2;
+              this.bossTelegraphs.push({ x: p.x + Math.cos(angle) * (cloud * 125), y: p.y + Math.sin(angle) * (cloud * 125), radius: 105, delay: 0.8 + cloud * 0.25, dmg: Math.round(e.dmg * 0.72), color: '#34d399' });
+            }
+            this.addFloatingText(p.x, p.y - 58, 'VENOM CROWN — BREAK THE CIRCLE', '#34d399', 14, true);
+          } else if (arch === 'dragon') {
+            for (let k = -4; k <= 4; k++) phaseProjectile(e.facing + k * 0.11, 410, e.dmg * 0.86, '#f97316', 16);
+            this.addFloatingText(e.x, e.y - 62, 'DRAGONFIRE CONE', '#fbbf24', 15, true);
+          } else if (arch === 'martial_god') {
+            const martialRadius = 270;
+            scene3d.spawnShockwave3D(e.x, e.y, martialRadius, 0xfde047);
+            if (Math.hypot(p.x - e.x, p.y - e.y) < martialRadius) this.damagePlayer(Math.round(e.dmg * 0.85));
+            this.addFloatingText(e.x, e.y - 62, 'MARTIAL DOMAIN', '#fde047', 15, true);
+          } else {
+            for (let k = 0; k < 12; k++) phaseProjectile((Math.PI * 2 * k) / 12 + 0.13, 300, e.dmg * 0.78, '#f43f5e', 16);
+            this.addFloatingText(e.x, e.y - 62, 'ABYSSAL CONTRACT', '#f43f5e', 15, true);
+          }
         }
 
         if (e.isBoss && !e.enraged && e.hp <= e.maxHp * 0.45) {
@@ -11256,6 +11328,20 @@ const game = {
           if (healed > 0) {
             this.addFloatingText(p.x, p.y - 36, `+${Math.round(healed)} HP`, '#34d399', 14);
           }
+        } else if (drop.type === 'epic_relic' && drop.item) {
+          this.inventory.unshift(drop.item);
+          this.announce('EPIC RELIC RECOVERED', `${drop.item.name} has been added to your inventory.`, 'border-purple-400');
+          this.addFloatingText(p.x, p.y - 44, `EPIC: ${drop.item.name}`, '#c084fc', 15, true);
+          if (this.settings.autoEquipBetter) {
+            const current = this.equipment[drop.item.slot];
+            const currentValue = drop.item.slot === 'weapon'
+              ? (current?.atk || 0)
+              : ((current?.def || 0) + (current?.hp || 0) * 0.1);
+            const relicValue = drop.item.slot === 'weapon'
+              ? drop.item.atk
+              : (drop.item.def + drop.item.hp * 0.1);
+            if (relicValue > currentValue) this.equipItem(drop.item.uid);
+          }
         } else {
           this.materials[drop.type] = (this.materials[drop.type] || 0) + drop.amount;
           const matInfo = MATERIALS[drop.type];
@@ -11523,7 +11609,10 @@ const game = {
 
       if (boss) {
         els.bossHud.classList.remove('hidden');
-        els.bossTitleSub.textContent = boss.epithet || 'FLOOR GUARDIAN';
+        const phaseLabel = boss.guardTimer > 0
+          ? 'ABYSSAL BARRIER ACTIVE'
+          : (boss.phaseTwo ? `PHASE II • ${boss.epithet || 'FLOOR GUARDIAN'}` : (boss.epithet || 'FLOOR GUARDIAN'));
+        els.bossTitleSub.textContent = phaseLabel;
         els.bossName.textContent = boss.name;
         els.bossHpText.textContent = `${Math.max(0, Math.ceil(boss.hp))} / ${boss.maxHp}`;
         els.bossHpBar.style.width = `${Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100))}%`;

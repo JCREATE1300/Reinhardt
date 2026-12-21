@@ -750,6 +750,10 @@
                 <div class="w-full h-2 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
                   <div id="anvilTemperFill" class="h-full bg-gradient-to-r from-slate-400 via-amber-400 to-cyan-300 rounded-full transition-all duration-200" style="width: 15%;"></div>
                 </div>
+                <div class="mt-1.5 grid grid-cols-2 gap-1 text-[9px] font-bold uppercase tracking-wide">
+                  <span class="rounded-md bg-slate-950/80 border border-orange-500/25 px-2 py-1 text-orange-200 text-left">Heat <b id="anvilHeatReadout" class="float-right text-amber-300">25%</b></span>
+                  <span class="rounded-md bg-slate-950/80 border border-cyan-500/25 px-2 py-1 text-cyan-200 text-left">Mastery <b id="anvilChainReadout" class="float-right text-cyan-300">0× chain</b></span>
+                </div>
               </div>
 
               <!-- Interactive Animated Anvil, Molten Billet, Hammer & Sparks Stage -->
@@ -7897,7 +7901,9 @@ const ui = {
     sparks: [],
     hammerSwing: 0,
     billetGlow: 1.0,
-    streak: 0
+    temperature: 0.25,
+    streak: 0,
+    maxStreak: 0
   },
 
   openForge() {
@@ -8056,7 +8062,9 @@ const ui = {
       sparks: [],
       hammerSwing: 0,
       billetGlow: 0.72,
-      streak: 0
+      temperature: 0.22,
+      streak: 0,
+      maxStreak: 0
     };
 
     document.getElementById('btnStartForge').classList.add('hidden');
@@ -8071,12 +8079,14 @@ const ui = {
 
   forgeQualityPercent() {
     const st = this.anvilState;
-    return Math.round(
+    const chainMastery = Math.min(8, (st.maxStreak || 0) * 1.6);
+    return Math.min(100, Math.round(
       (st.heatScore / 20) * 18 +
       (st.totalScore / 136) * 42 +
       (st.quenchScore / 24) * 20 +
-      (st.grindScore / 24) * 20
-    );
+      (st.grindScore / 24) * 20 +
+      chainMastery
+    ));
   },
 
   setForgeStage(phase, hint) {
@@ -8121,6 +8131,10 @@ const ui = {
     const grade = document.getElementById('anvilLiveGrade');
     if (fill) fill.style.width = `${Math.max(4, pct)}%`;
     if (grade) grade.textContent = `${pct}% TEMPER QUALITY`;
+    const heatReadout = document.getElementById('anvilHeatReadout');
+    if (heatReadout) heatReadout.textContent = `${Math.round(Math.max(0, Math.min(1, st.temperature || 0)) * 100)}%`;
+    const chainReadout = document.getElementById('anvilChainReadout');
+    if (chainReadout) chainReadout.textContent = `${st.maxStreak || 0}× chain`;
     const feedback = document.getElementById('anvilStrikeFeedback');
     if (feedback && phase === 'heat') {
       feedback.textContent = 'LOAD BILLET INTO THE FURNACE';
@@ -8146,7 +8160,9 @@ const ui = {
     if (st.phase === 'heat') {
       st.heatScore += [1, 2, 4, 5][rank];
       st.heatActionsLeft--;
-      st.billetGlow = Math.min(1.5, st.billetGlow + (rank >= 2 ? 0.13 : 0.07));
+      const heatGain = [0.055, 0.11, 0.19, 0.25][rank];
+      st.temperature = Math.min(1, (st.temperature || 0.22) + heatGain);
+      st.billetGlow = Math.min(1.5, 0.62 + st.temperature * 0.8);
       label = rank === 3 ? '🔥 BELLOWS PUMPED · IDEAL HEAT!' : (rank === 2 ? '🔥 STEADY HEAT' : 'BILLET STILL COLD');
       sound.playTone(rank >= 2 ? 230 : 145, 'sawtooth', 0.1, 0.07, 360);
       if (st.heatActionsLeft === 0) {
@@ -8160,7 +8176,9 @@ const ui = {
       st.totalScore += strikeScore;
       st.strikesLeft--;
       st.streak = good ? st.streak + 1 : 0;
-      st.billetGlow = Math.min(1.5, st.billetGlow + (good ? 0.2 : 0.08));
+      st.maxStreak = Math.max(st.maxStreak || 0, st.streak);
+      st.temperature = Math.max(0.18, Math.min(1, (st.temperature || 0.7) - (rank === 0 ? 0.08 : 0.015)));
+      st.billetGlow = Math.min(1.5, 0.62 + st.temperature * 0.8);
       label = perfect
         ? `🔥 PERFECT TEMPER ×${st.streak}!`
         : (good ? '⚡ GREAT HAMMER STRIKE!' : (rank === 1 ? 'SOLID HIT' : 'OFF-CENTER'));
@@ -8179,17 +8197,22 @@ const ui = {
           : 'Strike in the glowing zone to draw the blade straight.');
       }
     } else if (st.phase === 'quench') {
-      st.quenchScore = [4, 11, 18, 24][rank];
+      const heatReady = (st.temperature || 0) >= 0.62;
+      st.quenchScore = heatReady ? [4, 11, 18, 24][rank] : Math.min(8, [2, 5, 7, 8][rank]);
       st.quenching = false;
       st.quenchTimer = 0;
       st.active = true;
       st.billetGlow = Math.max(0.55, st.billetGlow - (rank >= 2 ? 0.5 : 0.28));
       sound.anvilQuench();
-      label = rank >= 2 ? '❄ TEMPER LOCKED CLEANLY!' : '❄ TEMPER SET · MINOR WARP';
+      label = !heatReady
+        ? '❄ STEEL TOO COOL · BRITTLE TEMPER'
+        : (rank >= 2 ? '❄ TEMPER LOCKED CLEANLY!' : '❄ TEMPER SET · MINOR WARP');
       this.setForgeStage('grind', 'Work the edge on the grindstone. Accurate passes polish the blade and its final grade.');
     } else {
       st.grindScore += [1, 3, 6, 8][rank];
       st.grindActionsLeft--;
+      st.streak = good ? st.streak + 1 : 0;
+      st.maxStreak = Math.max(st.maxStreak || 0, st.streak);
       st.billetGlow = Math.max(0.5, st.billetGlow - 0.08);
       label = perfect ? '✨ MIRROR-POLISHED EDGE!' : (good ? '⚙ EDGE REFINED' : 'ROUGH GRIND');
       sound.playTone(rank >= 2 ? 310 : 190, 'triangle', 0.08, 0.06, 110);
@@ -8247,8 +8270,9 @@ const ui = {
     const rec = RECIPES.find(r => r.id === this.selectedRecipeId);
     if (!rec) throw new Error(`Missing forge recipe: ${this.selectedRecipeId}`);
     const craftQuality = this.forgeQualityPercent();
+    const masteryBonus = Math.min(8, (this.anvilState.maxStreak || 0) * 1.6);
     const smithBonus = Math.min(10, (game.smith.level - 1) * 1.25);
-    const roll = craftQuality + smithBonus + (Math.random() * 8 - 4);
+    const roll = craftQuality + masteryBonus * 0.35 + smithBonus + (Math.random() * 8 - 4);
 
     let rarity = 'Normal';
     if (roll >= 92) rarity = 'Mythic';
@@ -9165,7 +9189,7 @@ const ui = {
       ctx.fillStyle = wallGrad;
       ctx.fillRect(0, 0, w, h);
 
-      const heat = Math.max(0, Math.min(1, (st.billetGlow - 0.65) / 0.85));
+      const heat = Math.max(0, Math.min(1, st.temperature ?? ((st.billetGlow - 0.65) / 0.85)));
       const bgGrad = ctx.createRadialGradient(w * 0.52, h * 0.74, 4, w * 0.52, h * 0.74, 150);
       bgGrad.addColorStop(0, `rgba(249, 115, 22, ${0.1 + heat * 0.3})`);
       bgGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
@@ -9305,7 +9329,7 @@ const ui = {
       ctx.fillStyle = '#64748b';
       ctx.fill();
 
-      const glowHue = st.quenching ? '#7dd3fc' : (st.billetGlow > 1.1 ? '#67e8f9' : '#fef08a');
+      const glowHue = st.quenching ? '#7dd3fc' : (heat > 0.82 ? '#67e8f9' : (heat > 0.58 ? '#fef08a' : '#fb923c'));
       const ingotGrad = ctx.createLinearGradient(158, 0, 224, 0);
       ingotGrad.addColorStop(0, st.quenching ? '#1d4ed8' : '#f97316');
       ingotGrad.addColorStop(0.5, glowHue);
